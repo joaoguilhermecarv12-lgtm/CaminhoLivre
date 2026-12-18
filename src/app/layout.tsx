@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { Plus_Jakarta_Sans, Atkinson_Hyperlegible } from "next/font/google";
+import "./globals.css";
+
+const heading = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-heading",
+  display: "swap",
+});
+
+const body = Atkinson_Hyperlegible({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Caminho Livre",
+  description: "Acessibilidade urbana feita pela comunidade",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="pt-BR" className={`${heading.variable} ${body.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
+}
