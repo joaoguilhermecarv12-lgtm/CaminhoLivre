@@ -20,7 +20,7 @@ const body = Atkinson_Hyperlegible({
   display: "swap",
 });
 
-// Fontes do componente Neural Access (mesmos pesos do @import original)
+// Fontes da tela de login (mesmos pesos do @import original)
 const inter = Inter({
   subsets: ["latin"],
   weight: ["300", "800"],

@@ -12,8 +12,8 @@ type BlobData = {
 };
 
 /**
- * Neural Access (Mercury Login) — 21st.dev.
- * Estilos em src/app/globals.css (seção "Neural Access Login"),
+ * Tela de login do Caminho Livre (base visual: Mercury Login, 21st.dev).
+ * Estilos em src/app/globals.css (seção "Login Caminho Livre"),
  * escopados em `.mercury-wrapper` para não vazar para o resto do app.
  */
 export const Component: React.FC<{ className?: string }> = ({ className }) => {
@@ -95,38 +95,38 @@ export const Component: React.FC<{ className?: string }> = ({ className }) => {
 
       <main className="auth-container">
         <header className="header">
-          <span className="brand-id">System Node: 0x992</span>
+          <span className="brand-id">Acessibilidade urbana</span>
           <h1>
-            NEURAL
+            CAMINHO
             <br />
-            ACCESS
+            LIVRE
           </h1>
         </header>
 
         <form autoComplete="off" onSubmit={(e) => e.preventDefault()}>
           <div className="form-group">
-            <label htmlFor="neural-identity">User Identity</label>
-            <input id="neural-identity" type="text" placeholder="ID-492-BASE" required />
+            <label htmlFor="login-email">E-mail</label>
+            <input id="login-email" type="email" placeholder="voce@exemplo.com" required />
             <div className="input-glow"></div>
           </div>
 
           <div className="form-group">
-            <label htmlFor="neural-key">Sequence Key</label>
-            <input id="neural-key" type="password" placeholder="••••••••" required />
+            <label htmlFor="login-senha">Senha</label>
+            <input id="login-senha" type="password" placeholder="••••••••" required />
             <div className="input-glow"></div>
           </div>
 
           <div className="submit-wrap">
             <div className="mercury-drop"></div>
             <button type="submit" className="btn-base">
-              Initialize Stream
+              Entrar
             </button>
           </div>
         </form>
 
         <footer className="footer-nav">
-          <a href="#encrypted">ENCRYPTED RECOVERY</a>
-          <a href="#archive">NEW ARCHIVE</a>
+          <a href="/recuperar-senha">ESQUECI MINHA SENHA</a>
+          <a href="/cadastro">CRIAR CONTA</a>
         </footer>
       </main>
     </div>

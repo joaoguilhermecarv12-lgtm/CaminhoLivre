@@ -1,4 +1,4 @@
-# Caminho Livre — Tela de Login (Neural Access)
+# Caminho Livre — Tela de Login
 
 PWA colaborativo de acessibilidade urbana. Esta etapa contém apenas a tela `/entrar`.
 
@@ -28,10 +28,10 @@ Abra http://localhost:3000 (redireciona para `/entrar`).
 
 ## Componente atual em /entrar
 
-`/entrar` renderiza o componente **Neural Access** (21st.dev):
+`/entrar` renderiza o login visual do Caminho Livre (base: Mercury Login, 21st.dev):
 
-- `src/components/ui/neural-access-login.tsx` — componente
-- `src/app/globals.css` — seção "Neural Access Login" (tokens em `@theme inline`, keyframes `float`, estilos escopados em `.mercury-wrapper`)
+- `src/components/ui/caminho-livre-login.tsx` — componente
+- `src/app/globals.css` — seção "Login Caminho Livre" (tokens em `@theme inline`, keyframes `float`, estilos escopados em `.mercury-wrapper`)
 - `src/lib/utils.ts` — helper `cn`
 - `components.json` — configuração shadcn (Tailwind v4)
 

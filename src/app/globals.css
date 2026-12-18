@@ -166,14 +166,14 @@ h1, h2, h3 {
 }
 
 /* ==========================================================================
-   Neural Access Login (21st.dev) — tema Tailwind v4 + estilos escopados
+   Login Caminho Livre (base: Mercury Login, 21st.dev) — tema Tailwind v4 + estilos escopados
    ========================================================================== */
 
 @theme inline {
   --color-mercury: #e0e0e0;
   --color-mercury-dark: #666666;
-  --color-neural-bg: #050505;
-  --color-neural-dim: rgb(255 255 255 / 0.5);
+  --color-login-bg: #050505;
+  --color-login-dim: rgb(255 255 255 / 0.5);
 
   --animate-float: float 20s infinite alternate ease-in-out;
 
