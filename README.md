@@ -9,30 +9,50 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:3000 (redireciona para `/entrar`).
+Abra http://localhost:3000.
 
-## Testes manuais
+## Telas de autenticação
 
-- Dados inválidos: erros inline abaixo dos campos.
-- `erro@teste.com` + senha com 8+ caracteres: erro de credenciais.
-- Qualquer outro e-mail válido + senha com 8+ caracteres: sucesso após ~1 s.
-- Alto contraste: no DevTools, adicione `data-contrast="high"` ao `<html>`.
+| Rota | O que é |
+|---|---|
+| `/entrar` | Login (aceita `?callbackUrl=/rota-interna`) |
+| `/cadastro` | Criar conta |
+| `/esqueci-senha` | Pedir link de recuperação |
+| `/redefinir-senha?token=...` | Definir nova senha |
 
-## Estrutura
+- `src/app/(auth)/layout.tsx` + `components/auth/AuthBackdrop.tsx`: fundo líquido compartilhado
+- `components/auth/AuthShell.tsx`: cabeçalho/título; `components/auth/fields.tsx`: campos e botões
+- `src/lib/auth/auth-service.ts`: **única** camada que fala com o backend
 
-- `src/app/globals.css` — tokens (tema claro e alto contraste) e classes reutilizáveis
-- `src/app/layout.tsx` — fontes e `<html lang="pt-BR">`
-- `src/app/entrar/page.tsx` — página de login
-- `src/components/auth/LoginForm.tsx` — formulário
-- `src/components/brand/Logo.tsx` — logo SVG
+## Modo demonstração (somente `npm run dev`)
 
-## Componente atual em /entrar
+`.env.development` ativa `NEXT_PUBLIC_AUTH_DEMO=true` (aviso visível na tela; nunca ativa em produção).
 
-`/entrar` renderiza o login visual do Caminho Livre (base: Mercury Login, 21st.dev):
+- `erro@teste.com`: credenciais inválidas | `existe@teste.com`: e-mail já cadastrado
+- `offline@teste.com`: falha de rede | `autologin@teste.com`: cadastro entra direto
+- `/redefinir-senha?token=demo` (válido) ou `?token=expirado` (link expirado)
+- Alto contraste do app: `data-contrast="high"` no `<html>`
 
-- `src/components/ui/caminho-livre-login.tsx` — componente
-- `src/app/globals.css` — seção "Login Caminho Livre" (tokens em `@theme inline`, keyframes `float`, estilos escopados em `.mercury-wrapper`)
-- `src/lib/utils.ts` — helper `cn`
-- `components.json` — configuração shadcn (Tailwind v4)
+Sem o modo demonstração, as telas chamam `/api/auth/*` e mostram erro claro se o servidor não responder.
 
-O login acessível original do Caminho Livre continua em `src/components/auth/LoginForm.tsx` (sem uso no momento).
+## Contrato esperado do backend
+
+Todos `POST`, JSON, cookies httpOnly (`credentials: include`). Erros: `{ "code": "..." }`.
+
+| Rota | Corpo | Sucesso | Erros |
+|---|---|---|---|
+| `/api/auth/login` | `{email, password}` | 200 + cookie de sessão | 401 `INVALID_CREDENTIALS`, 403 `EMAIL_NOT_VERIFIED`, 429 `RATE_LIMITED` |
+| `/api/auth/register` | `{name, email, password, acceptedTerms: true}` | 201 `{status: "authenticated" \| "verification_required"}` | 409 `EMAIL_ALREADY_REGISTERED`, 422 `WEAK_PASSWORD`, 429 |
+| `/api/auth/resend-verification` | `{email}` | 202 (resposta neutra) | 429 |
+| `/api/auth/forgot-password` | `{email}` | 202 sempre, exista ou não a conta | 429 (com `Retry-After`) |
+| `/api/auth/reset-password` | `{token, password}` | 200 | 400/410 `TOKEN_INVALID`, 422 `WEAK_PASSWORD` |
+| `GET /api/auth/google?redirect=/rota` | n/a | redireciona ao OAuth do Google | n/a |
+
+O e-mail de recuperação deve apontar para `/redefinir-senha?token=<token>` (ou `#token=`).
+O token deve ser de uso único e expirar. As telas removem o token da URL ao carregar.
+
+## Pendências
+
+- `src/lib/legal.ts`: preencher as rotas de Termos de Uso e Política de Privacidade quando existirem
+- `src/app/page.tsx` é um placeholder: substituir pela página inicial com o mapa
+- `NEXT_PUBLIC_AUTH_GOOGLE=true` só quando o OAuth estiver configurado no backend

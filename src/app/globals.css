@@ -280,10 +280,13 @@ h1, h2, h3 {
 }
 
 .mercury-wrapper .brand-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 10px;
+  min-height: 44px;
+  margin-bottom: 4px;
+  color: inherit;
+  text-decoration: none;
 }
 
 .mercury-wrapper .brand-id {
@@ -302,6 +305,10 @@ h1, h2, h3 {
   letter-spacing: -2px;
   margin-left: -4px;
   margin-top: 0;
+}
+
+.mercury-wrapper .header[data-size="md"] h1 {
+  font-size: 2.25rem;
 }
 
 .mercury-wrapper .subtitle {
@@ -464,6 +471,10 @@ h1, h2, h3 {
   transition: letter-spacing 0.3s;
 }
 
+.mercury-wrapper a.btn-base {
+  text-decoration: none;
+}
+
 .mercury-wrapper .btn-base:hover:not(:disabled) {
   letter-spacing: 4px;
 }
@@ -518,7 +529,8 @@ h1, h2, h3 {
   color: var(--text-dim);
 }
 
-.mercury-wrapper .btn-google {
+.mercury-wrapper .btn-google,
+.mercury-wrapper .btn-outline {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -534,40 +546,19 @@ h1, h2, h3 {
   border: 1px solid rgba(227, 238, 240, 0.55);
   border-radius: 50px;
   cursor: pointer;
+  text-decoration: none;
   transition: background-color 0.3s;
 }
 
-.mercury-wrapper .btn-google:hover:not(:disabled) {
+.mercury-wrapper .btn-google:hover:not(:disabled),
+.mercury-wrapper .btn-outline:hover:not(:disabled) {
   background: rgba(227, 238, 240, 0.16);
 }
 
-.mercury-wrapper .btn-google:disabled {
+.mercury-wrapper .btn-google:disabled,
+.mercury-wrapper .btn-outline:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-/* Links de rodapé */
-.mercury-wrapper .footer-nav {
-  margin-top: 24px;
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 13px;
-}
-
-.mercury-wrapper .footer-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--text-dim);
-  text-decoration: underline;
-  text-decoration-color: rgba(227, 238, 240, 0.4);
-  text-underline-offset: 4px;
-  transition: color 0.3s;
-}
-
-.mercury-wrapper .footer-nav a:hover {
-  color: var(--accent);
 }
 
 /* Acesso sem login (regra do produto) */
@@ -650,4 +641,164 @@ h1, h2, h3 {
 
   --radius-md: var(--radius);
   --radius-lg: var(--radius);
+}
+
+/* ==========================================================================
+   Cadastro / Esqueci a senha / Redefinir senha
+   ========================================================================== */
+
+.mercury-wrapper .demo-banner {
+  margin-bottom: 20px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ciano);
+  border: 1px dashed rgba(127, 209, 222, 0.6);
+  border-radius: 8px;
+}
+
+.mercury-wrapper .field-hint {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.mercury-wrapper .requisitos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mercury-wrapper .requisitos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mercury-wrapper .requisitos li[data-ok="true"] {
+  color: var(--sucesso);
+}
+
+.mercury-wrapper .check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.mercury-wrapper .check-row input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 2px 0 0;
+  accent-color: #7fd1de;
+  cursor: pointer;
+}
+
+.mercury-wrapper .check-row label {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.mercury-wrapper .check-row + .field-error {
+  margin-bottom: 8px;
+}
+
+.mercury-wrapper .field-link {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -18px;
+}
+
+.mercury-wrapper .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--text-dim);
+  text-decoration: underline;
+  text-decoration-color: rgba(227, 238, 240, 0.4);
+  text-underline-offset: 4px;
+  transition: color 0.3s;
+}
+
+.mercury-wrapper .text-link:hover {
+  color: var(--accent);
+}
+
+.mercury-wrapper .inline-link {
+  font-weight: 700;
+  color: var(--ciano);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.mercury-wrapper .inline-link:hover {
+  color: var(--accent);
+}
+
+.mercury-wrapper .switch-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 44px;
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.mercury-wrapper .stack {
+  display: grid;
+  gap: 12px;
+}
+
+.mercury-wrapper .muted {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.mercury-wrapper .state-panel > * + * {
+  margin-top: 16px;
+}
+
+.mercury-wrapper .state-panel h2 {
+  font-family: var(--font-heading), system-ui, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+
+.mercury-wrapper .state-panel h2:focus {
+  outline: none;
+}
+
+.mercury-wrapper .state-panel p {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.mercury-wrapper .state-panel p strong {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.mercury-wrapper .state-panel .alert {
+  margin-bottom: 0;
+}
+
+.mercury-wrapper .state-panel .submit-wrap {
+  margin-top: 28px;
+}
+
+.mercury-wrapper .legal-text {
+  font-weight: 700;
+  color: var(--accent);
 }
