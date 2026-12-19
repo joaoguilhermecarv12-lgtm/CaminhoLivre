@@ -1,4 +1,10 @@
-export function Logo({ size = 40 }: { size?: number }) {
+export function Logo({
+  size = 40,
+  color = "var(--primary)",
+}: {
+  size?: number;
+  color?: string;
+}) {
   return (
     <svg
       width={size}
@@ -10,7 +16,7 @@ export function Logo({ size = 40 }: { size?: number }) {
     >
       <path
         d="M5 34 C13 34 15 16 25 16 C31 16 29 30 36 30 L39 33 L45 23"
-        stroke="var(--primary)"
+        stroke={color}
         strokeWidth="4"
         strokeLinecap="round"
         strokeLinejoin="round"

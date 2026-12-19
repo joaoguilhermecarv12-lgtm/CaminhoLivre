@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import {
   Plus_Jakarta_Sans,
   Atkinson_Hyperlegible,
-  Inter,
   Space_Mono,
 } from "next/font/google";
 import "./globals.css";
@@ -21,13 +20,6 @@ const body = Atkinson_Hyperlegible({
 });
 
 // Fontes da tela de login (mesmos pesos do @import original)
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["300", "800"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
 const spaceMono = Space_Mono({
   subsets: ["latin"],
   weight: "400",
@@ -44,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="pt-BR"
-      className={`${heading.variable} ${body.variable} ${inter.variable} ${spaceMono.variable}`}
+      className={`${heading.variable} ${body.variable} ${spaceMono.variable}`}
     >
       <body>{children}</body>
     </html>
