@@ -1,0 +1,44 @@
+
+.page { overflow-x: clip; }
+.chapters {
+  background: linear-gradient(to bottom, rgba(3,3,3,0), rgba(3,3,3,.84) 160px);
+}
+.chapters :global(section) { border-bottom-color: transparent; }
+.credits {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 65svh;
+  overflow-x: clip;
+}
+.art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 22%);
+}
+.art :global(.black-hole-art) { z-index: 0; }
+.credits::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, #030303 0%, rgba(3,3,3,.94) 29%, rgba(3,3,3,.5) 55%, transparent 80%);
+}
+.creditContent { position: relative; z-index: 2; }
+.creditDetails { margin-top: 2rem; max-width: 38rem; color: #fff; }
+.creditLink { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; }
+.profileUrl { overflow-wrap: anywhere; font-size: .875rem; text-decoration: underline; }
+.creditLink:hover, .profileUrl:hover { text-decoration: underline; }
+:global([data-theme="light"]) .chapters { background: #fff; }
+:global([data-theme="light"]) .page .credits { color: #fff; }
+:global([data-theme="light"]) .page .credits :global([class*="text-white"]) { color: #fff; }
+:global([data-theme="light"]) .page .credits :global(.text-black) { color: #030303; }
+@media (max-width: 639px) {
+  .credits::before {
+    background: linear-gradient(90deg, rgba(3,3,3,.94), rgba(3,3,3,.7) 65%, rgba(3,3,3,.35));
+  }
+}

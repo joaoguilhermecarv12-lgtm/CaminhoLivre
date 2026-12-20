@@ -1,0 +1,87 @@
+
+.intro {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  color: #fff;
+  font-family: var(--font-heading), system-ui, sans-serif;
+}
+.hero {
+  min-height: 82svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(96px, 14vh, 148px) clamp(20px, 5vw, 64px) clamp(40px, 7vh, 72px);
+}
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(16px, 2.5vw, 32px);
+  padding: 12svh clamp(20px, 5vw, 64px);
+  max-width: 1440px;
+  margin: 0 auto;
+  font-size: clamp(1.35rem, 3.8vw, 3.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.prefix {
+  position: sticky;
+  top: calc(50svh - 0.6em);
+  flex-shrink: 0;
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  font-weight: 800;
+}
+.words li { padding: 0 0 clamp(24px, 5svh, 64px); }
+.words span { display: inline-block; opacity: .3; }
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(32px, 6vh, 56px) clamp(20px, 5vw, 64px);
+}
+.intro[data-low="true"] .prefix { position: static; }
+.intro[data-low="true"] .words span { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .prefix { position: static; }
+  .words span { opacity: 1; }
+}
+@media (max-width: 639px) {
+  .stage { flex-direction: column; gap: 16px; }
+  .prefix {
+    top: calc(50svh - 2.5em);
+    white-space: normal;
+    z-index: 1;
+  }
+}
+
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 30% 50%, rgba(3,3,3,.62), transparent 75%);
+}
+.prefix, .words span { text-shadow: 0 2px 16px rgba(0,0,0,.65); }
+:global([data-theme="light"]) .intro { color: #182228; }
+:global([data-theme="light"]) .intro :global(.scroll-intro-title),
+:global([data-theme="light"]) .intro :global(.scroll-intro-eyebrow),
+:global([data-theme="light"]) .intro :global(.scroll-intro-lead),
+:global([data-theme="light"]) .intro :global(.scroll-intro-caption) { color: #182228; }
+:global([data-theme="light"]) .intro .stage::before {
+  background: radial-gradient(ellipse at 30% 50%, rgba(255,255,255,.85), transparent 75%);
+}
+:global([data-theme="light"]) .prefix,
+:global([data-theme="light"]) .words span { text-shadow: none; }

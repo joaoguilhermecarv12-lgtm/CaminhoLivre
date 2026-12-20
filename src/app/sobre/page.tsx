@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Check, Clock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Clock, Github, ShieldCheck } from "lucide-react";
 import { MeteorGrid } from "@/components/ui/meteor-grid-background";
 import { ScrollIntro } from "@/components/institucional/ScrollIntro";
-import { GitHubIdentity } from "@/components/institucional/GitHubIdentity";
+import BlackHole from "@/components/ui/optimized-black-hole";
+import styles from "./sobre.module.css";
 import { InstitutionalNav } from "@/components/institucional/InstitutionalNav";
 import {
   ArchitectureComparisonDiagram,
@@ -65,7 +66,7 @@ function ChapterHeader({
 
 export default function SobrePage() {
   return (
-    <div className="institutional-page relative min-h-screen w-full overflow-x-clip bg-[#030303] text-white select-text">
+    <div className={`institutional-page relative min-h-screen w-full overflow-x-clip bg-[#030303] text-white select-text ${styles.page}`}>
       <a
         href="#conteudo-principal"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-full focus:bg-white focus:px-5 focus:text-sm focus:font-bold focus:text-black focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-white"
@@ -94,8 +95,7 @@ export default function SobrePage() {
 
         {/* Camada escura semitransparente para leitura confortável (Capítulos 2 a 17) */}
         <div
-          className="relative border-t border-white/12"
-          style={{ backgroundColor: "rgba(3, 3, 3, 0.84)" }}
+          className={styles.chapters}
         >
           {/* Capítulo 2 — História, propósito e identidade */}
           <section
@@ -777,9 +777,10 @@ export default function SobrePage() {
           {/* Capítulo 17 — Contato e encerramento */}
           <footer
             id="encerramento"
-            className="scroll-mt-20 px-5 py-20 md:px-10 md:py-28"
+            className={`scroll-mt-20 px-5 py-20 md:px-10 md:py-28 ${styles.credits}`}
           >
-            <div className="mx-auto max-w-[1200px]">
+            <div className={styles.art} aria-hidden="true"><BlackHole /></div>
+            <div className={`${styles.creditContent} mx-auto w-full max-w-[1200px]`}>
               <p
                 className="mb-3 text-[11px] uppercase tracking-[0.24em] text-white/65"
                 style={{ fontFamily: "var(--font-space-mono), monospace" }}
@@ -817,10 +818,27 @@ export default function SobrePage() {
                 </Link>
               </div>
 
-              <div className="mt-14 border-t border-white/12 pt-6 text-xs text-white/55">
-                <GitHubIdentity />
-                Caminho Livre · Área institucional em conformidade editorial com
-                o estado real do repositório.
+              <div className={styles.creditDetails}>
+                <p className="text-lg font-bold">João Guilherme Carvalho Santos</p>
+                <p className="mt-1 text-sm">UNIFAN (Centro Universitário Nobre)</p>
+                <div className="mt-4 flex flex-col items-start gap-3">
+                  <Link href="/" className={styles.creditLink}>
+                    <svg viewBox="0 0 36 36" className="h-5 w-5 shrink-0" aria-hidden="true">
+                      <rect width="36" height="36" rx="10" fill="currentColor" opacity=".15" />
+                      <path d="M9 24V15C9 12.2386 11.2386 10 14 10H19M14 21L18.5 25L27 14"
+                        fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Caminho Livre
+                  </Link>
+                  <a href="https://github.com/joaoguilhermecarv12-lgtm" className={styles.creditLink}>
+                    <Github className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    João Guilherme
+                  </a>
+                  <a href="https://github.com/joaoguilhermecarv12-lgtm" className={styles.profileUrl}>
+                    https://github.com/joaoguilhermecarv12-lgtm
+                  </a>
+                </div>
+                <p className="mt-5 text-sm">Apoie o projeto compartilhando a plataforma ou acompanhando o perfil no GitHub.</p>
               </div>
             </div>
           </footer>
