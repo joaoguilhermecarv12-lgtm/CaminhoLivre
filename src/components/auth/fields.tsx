@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { isAuthDemoMode, isGoogleAuthEnabled } from "@/lib/auth/auth-service";
 import { passwordChecks } from "@/lib/auth/validation";
-import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
+import { StandardButton } from "@/components/ui/standard-button";
 
 type TextFieldProps = {
   id: string;
@@ -220,7 +220,7 @@ export function MercuryButton({
 }: MercuryButtonProps) {
   return (
     <div className="submit-wrap" data-loading={loading ? "true" : "false"}>
-      <LiquidMetalButton
+      <StandardButton
         type={type}
         fullWidth
         loading={loading}
@@ -236,7 +236,7 @@ export function MercuryButton({
         ) : (
           children
         )}
-      </LiquidMetalButton>
+      </StandardButton>
     </div>
   );
 }
@@ -259,7 +259,7 @@ export function GoogleDividerAndButton({
       </div>
 
       {disabled ? (
-        <LiquidMetalButton
+        <StandardButton
           type="button"
           variant="secondary"
           fullWidth
@@ -267,9 +267,9 @@ export function GoogleDividerAndButton({
           className="text-sm font-semibold"
         >
           Continuar com Google
-        </LiquidMetalButton>
+        </StandardButton>
       ) : (
-        <LiquidMetalButton
+        <StandardButton
           variant="secondary"
           fullWidth
           asChild
@@ -296,7 +296,7 @@ export function GoogleDividerAndButton({
             </svg>
             <span>Continuar com Google</span>
           </a>
-        </LiquidMetalButton>
+        </StandardButton>
       )}
     </>
   );

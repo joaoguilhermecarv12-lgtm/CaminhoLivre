@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Menu, X } from "lucide-react";
+import { AppearanceControls } from "@/components/AppearanceControls";
 import { CHAPTER_NAV_ITEMS } from "./data";
 
 export function InstitutionalNav() {
@@ -63,6 +64,7 @@ export function InstitutionalNav() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <AppearanceControls />
           <Link
             href="/"
             className="hidden sm:inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 text-xs font-bold text-white no-underline transition-colors hover:border-white/60 hover:bg-white/12 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"

@@ -1,30 +1,21 @@
 import type { Metadata } from "next";
-import {
-  Plus_Jakarta_Sans,
-  Atkinson_Hyperlegible,
-  Space_Mono,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import { AppearanceProvider, GlobalAppearanceControls } from "@/components/AppearanceControls";
 
-const heading = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-heading",
-  display: "swap",
+const heading = localFont({
+  src: "./fonts/jakarta.woff2", variable: "--font-heading", display: "swap",
+  weight: "200 800",
 });
-
-const body = Atkinson_Hyperlegible({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-body",
-  display: "swap",
+const body = localFont({
+  src: [
+    { path: "./fonts/atkinson-regular.woff2", weight: "400" },
+    { path: "./fonts/atkinson-bold.woff2", weight: "700" },
+  ],
+  variable: "--font-body", display: "swap",
 });
-
-// Fontes da tela de login (mesmos pesos do @import original)
-const spaceMono = Space_Mono({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-space-mono",
-  display: "swap",
+const spaceMono = localFont({
+  src: "./fonts/space-mono.woff2", variable: "--font-space-mono", display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -38,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="pt-BR"
       className={`${heading.variable} ${body.variable} ${spaceMono.variable}`}
     >
-      <body>{children}</body>
+      <body><AppearanceProvider><GlobalAppearanceControls />{children}</AppearanceProvider></body>
     </html>
   );
 }

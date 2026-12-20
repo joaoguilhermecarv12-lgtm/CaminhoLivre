@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Compass, Home, LogIn } from "lucide-react";
-import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
+import { StandardButton } from "@/components/ui/standard-button";
 import { AUTH_ROUTES } from "@/lib/auth/routes";
 
 export function NotFound() {
@@ -25,13 +25,13 @@ export function NotFound() {
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <LiquidMetalButton asChild className="text-sm font-semibold">
+          <StandardButton asChild className="text-sm font-semibold">
             <Link href={AUTH_ROUTES.home}>
               <Home className="h-4 w-4" aria-hidden="true" />
               Ir para o início
             </Link>
-          </LiquidMetalButton>
-          <LiquidMetalButton
+          </StandardButton>
+          <StandardButton
             variant="secondary"
             asChild
             className="text-sm font-semibold"
@@ -40,7 +40,7 @@ export function NotFound() {
               <LogIn className="h-4 w-4" aria-hidden="true" />
               Entrar na conta
             </Link>
-          </LiquidMetalButton>
+          </StandardButton>
         </div>
       </div>
     </main>

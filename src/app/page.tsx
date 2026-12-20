@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
+import { StandardButton } from "@/components/ui/standard-button";
 import { AUTH_ROUTES } from "@/lib/auth/routes";
 
 export const metadata: Metadata = { title: "Caminho Livre" };
@@ -18,22 +18,22 @@ export default function Home() {
         subtitle="O mapa colaborativo de acessibilidade urbana ainda está em desenvolvimento."
       >
         <div className="stack">
-          <LiquidMetalButton
+          <StandardButton
             variant="secondary"
             fullWidth
             asChild
             className="text-sm font-semibold"
           >
             <Link href={AUTH_ROUTES.entrar}>Entrar</Link>
-          </LiquidMetalButton>
-          <LiquidMetalButton
+          </StandardButton>
+          <StandardButton
             variant="secondary"
             fullWidth
             asChild
             className="text-sm font-semibold"
           >
             <Link href={AUTH_ROUTES.cadastro}>Criar conta</Link>
-          </LiquidMetalButton>
+          </StandardButton>
           <Link href="/sobre" className="btn-outline">
             Conheça o Caminho Livre
           </Link>

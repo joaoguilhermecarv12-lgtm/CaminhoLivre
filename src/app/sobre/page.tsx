@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, Clock, ShieldCheck } from "lucide-react";
 import { MeteorGrid } from "@/components/ui/meteor-grid-background";
 import { ScrollIntro } from "@/components/institucional/ScrollIntro";
+import { GitHubIdentity } from "@/components/institucional/GitHubIdentity";
 import { InstitutionalNav } from "@/components/institucional/InstitutionalNav";
 import {
   ArchitectureComparisonDiagram,
@@ -64,7 +65,7 @@ function ChapterHeader({
 
 export default function SobrePage() {
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip bg-[#030303] text-white select-text">
+    <div className="institutional-page relative min-h-screen w-full overflow-x-clip bg-[#030303] text-white select-text">
       <a
         href="#conteudo-principal"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-full focus:bg-white focus:px-5 focus:text-sm focus:font-bold focus:text-black focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-white"
@@ -817,6 +818,7 @@ export default function SobrePage() {
               </div>
 
               <div className="mt-14 border-t border-white/12 pt-6 text-xs text-white/55">
+                <GitHubIdentity />
                 Caminho Livre · Área institucional em conformidade editorial com
                 o estado real do repositório.
               </div>
