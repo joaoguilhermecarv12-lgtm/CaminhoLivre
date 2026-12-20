@@ -1,28 +1,24 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-
 import { cn } from "@/lib/utils";
 
-// Botão no padrão shadcn/ui, ajustado ao Caminho Livre:
-// alvo de toque mínimo de 48px no mobile e 44px no desktop; o foco visível vem do :focus-visible global.
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-bold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary-hover",
-        destructive: "bg-destructive text-white hover:bg-destructive/90",
-        outline: "border border-border bg-card text-foreground hover:bg-accent",
-        secondary: "bg-accent text-accent-foreground hover:bg-accent/70",
-        ghost: "text-foreground hover:bg-accent",
-        link: "text-primary underline underline-offset-4 hover:opacity-80",
+        outline:
+          "border border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground",
+        ghost: "hover:bg-accent hover:text-accent-foreground",
+        destructive: "bg-destructive text-white hover:opacity-90",
       },
       size: {
-        default: "h-12 px-5 sm:h-11",
-        sm: "h-10 px-4",
-        lg: "h-14 px-8 sm:h-12",
-        icon: "size-12 sm:size-11",
+        default: "min-h-11 px-5 py-2",
+        sm: "min-h-10 px-3 text-xs",
+        lg: "min-h-12 px-6 text-base",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {
@@ -32,25 +28,25 @@ const buttonVariants = cva(
   }
 );
 
-function Button({
+export type ButtonProps = React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean;
+  };
+
+export function Button({
   className,
   variant,
   size,
   asChild = false,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
-    asChild?: boolean;
-  }) {
+}: ButtonProps) {
   const Comp = asChild ? Slot : "button";
-
   return (
     <Comp
-      data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
   );
 }
 
-export { Button, buttonVariants };
+export { buttonVariants };

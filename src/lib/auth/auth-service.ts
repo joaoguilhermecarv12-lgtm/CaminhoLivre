@@ -1,15 +1,3 @@
-/**
- * Camada única de autenticação do front-end.
- * Todas as telas (entrar, cadastro, esqueci-senha, redefinir-senha) passam por aqui.
- *
- * - Fala com o backend por `POST {API_BASE}/api/auth/*` (JSON, cookies httpOnly).
- * - Senhas só viajam no corpo do POST: nunca em URL, localStorage ou console.
- * - Se o endpoint não existir ou o servidor estiver fora, lança AuthError("UNAVAILABLE"/"NETWORK"):
- *   NUNCA simula sucesso. O modo demonstração (apenas em desenvolvimento) é explícito e
- *   aparece com um aviso na tela.
- */
-import { API_BASE, AUTH_DEMO } from "./config";
-
 export type AuthErrorCode =
   | "INVALID_CREDENTIALS"
   | "EMAIL_NOT_VERIFIED"
@@ -17,123 +5,255 @@ export type AuthErrorCode =
   | "WEAK_PASSWORD"
   | "TOKEN_INVALID"
   | "RATE_LIMITED"
-  | "NETWORK"
-  | "UNAVAILABLE"
-  | "UNKNOWN";
+  | "NETWORK_ERROR"
+  | "UNKNOWN_ERROR";
 
-const KNOWN_CODES: AuthErrorCode[] = [
-  "INVALID_CREDENTIALS",
-  "EMAIL_NOT_VERIFIED",
-  "EMAIL_ALREADY_REGISTERED",
-  "WEAK_PASSWORD",
-  "TOKEN_INVALID",
-  "RATE_LIMITED",
-];
+export type AuthFailure = {
+  ok: false;
+  code: AuthErrorCode;
+  message: string;
+  retryAfterSeconds?: number;
+};
 
-export class AuthError extends Error {
-  readonly code: AuthErrorCode;
-  /** Segundos até poder tentar de novo (quando o servidor informa). */
-  readonly retryAfter?: number;
+export type AuthSuccess<T> = {
+  ok: true;
+  data: T;
+};
 
-  constructor(code: AuthErrorCode, retryAfter?: number) {
-    super(code);
-    this.name = "AuthError";
-    this.code = code;
-    this.retryAfter = retryAfter;
-  }
-}
+export type AuthResult<T> = AuthSuccess<T> | AuthFailure;
 
-function isKnownCode(value: unknown): value is AuthErrorCode {
-  return typeof value === "string" && (KNOWN_CODES as string[]).includes(value);
-}
+export type LoginPayload = {
+  email: string;
+  password: string;
+};
 
-function parseRetryAfter(header: string | null): number | undefined {
-  if (!header) return undefined;
-  const n = Number(header);
-  return Number.isFinite(n) && n > 0 ? Math.ceil(n) : undefined;
-}
-
-function toAuthError(res: Response, data: unknown): AuthError {
-  const code = (data as { code?: unknown } | null)?.code;
-  const retryAfter = parseRetryAfter(res.headers.get("Retry-After"));
-  if (isKnownCode(code)) return new AuthError(code, retryAfter);
-
-  switch (res.status) {
-    case 401:
-      return new AuthError("INVALID_CREDENTIALS");
-    case 409:
-      return new AuthError("EMAIL_ALREADY_REGISTERED");
-    case 410:
-      return new AuthError("TOKEN_INVALID");
-    case 429:
-      return new AuthError("RATE_LIMITED", retryAfter);
-    case 404:
-    case 502:
-    case 503:
-    case 504:
-      return new AuthError("UNAVAILABLE");
-    default:
-      return new AuthError(res.status >= 500 ? "UNAVAILABLE" : "UNKNOWN");
-  }
-}
-
-async function post<T = unknown>(path: string, body: unknown): Promise<T | null> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(body),
-      credentials: "include",
-      cache: "no-store",
-    });
-  } catch {
-    throw new AuthError("NETWORK");
-  }
-
-  const data = (await res.json().catch(() => null)) as T | null;
-  if (!res.ok) throw toAuthError(res, data);
-  return data;
-}
-
-/* ------------------------------ API pública ------------------------------ */
-
-export type RegisterResult = { status: "authenticated" | "verification_required" };
-
-export async function login(input: { email: string; password: string }): Promise<void> {
-  if (AUTH_DEMO) return (await import("./auth-demo")).login(input);
-  await post("/api/auth/login", input);
-}
-
-export async function register(input: {
+export type RegisterPayload = {
   name: string;
   email: string;
   password: string;
   acceptedTerms: true;
-}): Promise<RegisterResult> {
-  if (AUTH_DEMO) return (await import("./auth-demo")).register(input);
-  const data = await post<{ status?: string }>("/api/auth/register", input);
-  return { status: data?.status === "authenticated" ? "authenticated" : "verification_required" };
+};
+
+export type RegisterResponse = {
+  status: "authenticated" | "verification_required";
+};
+
+export type ForgotPasswordPayload = {
+  email: string;
+};
+
+export type ResetPasswordPayload = {
+  token: string;
+  password: string;
+};
+
+const ERROR_MESSAGES: Record<AuthErrorCode, string> = {
+  INVALID_CREDENTIALS: "E-mail ou senha incorretos. Confira os dados e tente novamente.",
+  EMAIL_NOT_VERIFIED: "Confirme seu e-mail antes de entrar. Você pode reenviar o link abaixo.",
+  EMAIL_ALREADY_REGISTERED: "Já existe uma conta cadastrada com este e-mail.",
+  WEAK_PASSWORD: "A senha não atende aos requisitos mínimos de segurança.",
+  TOKEN_INVALID: "Este link é inválido ou expirou. Solicite um novo link de recuperação.",
+  RATE_LIMITED: "Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.",
+  NETWORK_ERROR: "Não foi possível conectar ao servidor. Verifique sua internet e tente de novo.",
+  UNKNOWN_ERROR: "Ocorreu um erro inesperado. Tente novamente em instantes.",
+};
+
+export function isAuthDemoMode(): boolean {
+  return (
+    process.env.NODE_ENV === "development" &&
+    process.env.NEXT_PUBLIC_AUTH_DEMO === "true"
+  );
 }
 
-export async function resendVerification(email: string): Promise<void> {
-  if (AUTH_DEMO) return (await import("./auth-demo")).resendVerification(email);
-  await post("/api/auth/resend-verification", { email });
+export function isGoogleAuthEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_AUTH_GOOGLE === "true";
 }
 
-export async function requestPasswordReset(email: string): Promise<void> {
-  if (AUTH_DEMO) return (await import("./auth-demo")).requestPasswordReset(email);
-  await post("/api/auth/forgot-password", { email });
+function getApiBaseUrl(): string {
+  const base = process.env.NEXT_PUBLIC_API_URL ?? "";
+  return base.replace(/\/+$/, "");
 }
 
-export async function resetPassword(input: { token: string; password: string }): Promise<void> {
-  if (AUTH_DEMO) return (await import("./auth-demo")).resetPassword(input);
-  await post("/api/auth/reset-password", input);
+export function getGoogleAuthUrl(redirectTo: string): string {
+  const base = getApiBaseUrl();
+  const query = new URLSearchParams({ redirect: redirectTo });
+  return `${base}/api/auth/google?${query.toString()}`;
 }
 
-/** "redirected": o navegador está indo para o Google. "authenticated": sessão criada (demo). */
-export async function startGoogleLogin(redirectTo: string): Promise<"redirected" | "authenticated"> {
-  if (AUTH_DEMO) return (await import("./auth-demo")).startGoogleLogin();
-  window.location.assign(`${API_BASE}/api/auth/google?redirect=${encodeURIComponent(redirectTo)}`);
-  return "redirected";
+function parseErrorCode(raw: unknown, status: number): AuthErrorCode {
+  if (raw && typeof raw === "object" && "code" in raw) {
+    const code = (raw as { code?: unknown }).code;
+    if (typeof code === "string" && code in ERROR_MESSAGES) {
+      return code as AuthErrorCode;
+    }
+  }
+
+  if (status === 401) return "INVALID_CREDENTIALS";
+  if (status === 403) return "EMAIL_NOT_VERIFIED";
+  if (status === 409) return "EMAIL_ALREADY_REGISTERED";
+  if (status === 422) return "WEAK_PASSWORD";
+  if (status === 400 || status === 410) return "TOKEN_INVALID";
+  if (status === 429) return "RATE_LIMITED";
+  return "UNKNOWN_ERROR";
+}
+
+function parseRetryAfter(headerValue: string | null): number | undefined {
+  if (!headerValue) return undefined;
+  const seconds = Number(headerValue);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return Math.ceil(seconds);
+  }
+  return undefined;
+}
+
+async function delay(ms: number): Promise<void> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function postJson<T>(path: string, body: unknown): Promise<AuthResult<T>> {
+  const url = `${getApiBaseUrl()}${path}`;
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(body),
+    });
+
+    if (response.ok) {
+      const contentType = response.headers.get("content-type") ?? "";
+      if (response.status === 204 || contentType.indexOf("application/json") === -1) {
+        return { ok: true, data: {} as T };
+      }
+      const data = (await response.json()) as T;
+      return { ok: true, data };
+    }
+
+    let parsedBody: unknown = null;
+    try {
+      parsedBody = await response.json();
+    } catch {
+      parsedBody = null;
+    }
+
+    const code = parseErrorCode(parsedBody, response.status);
+    const retryAfterSeconds = parseRetryAfter(response.headers.get("Retry-After"));
+    return {
+      ok: false,
+      code,
+      message: ERROR_MESSAGES[code],
+      retryAfterSeconds,
+    };
+  } catch {
+    return {
+      ok: false,
+      code: "NETWORK_ERROR",
+      message: ERROR_MESSAGES.NETWORK_ERROR,
+    };
+  }
+}
+
+export async function login(payload: LoginPayload): Promise<AuthResult<Record<string, never>>> {
+  const email = payload.email.trim().toLowerCase();
+
+  if (isAuthDemoMode()) {
+    await delay(500);
+    if (email === "offline@teste.com") {
+      return { ok: false, code: "NETWORK_ERROR", message: ERROR_MESSAGES.NETWORK_ERROR };
+    }
+    if (email === "erro@teste.com") {
+      return { ok: false, code: "INVALID_CREDENTIALS", message: ERROR_MESSAGES.INVALID_CREDENTIALS };
+    }
+    if (email === "verificar@teste.com") {
+      return { ok: false, code: "EMAIL_NOT_VERIFIED", message: ERROR_MESSAGES.EMAIL_NOT_VERIFIED };
+    }
+    return { ok: true, data: {} };
+  }
+
+  return postJson<Record<string, never>>("/api/auth/login", {
+    email,
+    password: payload.password,
+  });
+}
+
+export async function register(payload: RegisterPayload): Promise<AuthResult<RegisterResponse>> {
+  const email = payload.email.trim().toLowerCase();
+
+  if (isAuthDemoMode()) {
+    await delay(600);
+    if (email === "offline@teste.com") {
+      return { ok: false, code: "NETWORK_ERROR", message: ERROR_MESSAGES.NETWORK_ERROR };
+    }
+    if (email === "existe@teste.com") {
+      return {
+        ok: false,
+        code: "EMAIL_ALREADY_REGISTERED",
+        message: ERROR_MESSAGES.EMAIL_ALREADY_REGISTERED,
+      };
+    }
+    if (email === "autologin@teste.com") {
+      return { ok: true, data: { status: "authenticated" } };
+    }
+    return { ok: true, data: { status: "verification_required" } };
+  }
+
+  return postJson<RegisterResponse>("/api/auth/register", {
+    name: payload.name.trim(),
+    email,
+    password: payload.password,
+    acceptedTerms: true,
+  });
+}
+
+export async function resendVerification(
+  email: string
+): Promise<AuthResult<Record<string, never>>> {
+  const normalized = email.trim().toLowerCase();
+
+  if (isAuthDemoMode()) {
+    await delay(450);
+    if (normalized === "offline@teste.com") {
+      return { ok: false, code: "NETWORK_ERROR", message: ERROR_MESSAGES.NETWORK_ERROR };
+    }
+    return { ok: true, data: {} };
+  }
+
+  return postJson<Record<string, never>>("/api/auth/resend-verification", {
+    email: normalized,
+  });
+}
+
+export async function forgotPassword(
+  payload: ForgotPasswordPayload
+): Promise<AuthResult<Record<string, never>>> {
+  const email = payload.email.trim().toLowerCase();
+
+  if (isAuthDemoMode()) {
+    await delay(500);
+    if (email === "offline@teste.com") {
+      return { ok: false, code: "NETWORK_ERROR", message: ERROR_MESSAGES.NETWORK_ERROR };
+    }
+    return { ok: true, data: {} };
+  }
+
+  return postJson<Record<string, never>>("/api/auth/forgot-password", { email });
+}
+
+export async function resetPassword(
+  payload: ResetPasswordPayload
+): Promise<AuthResult<Record<string, never>>> {
+  if (isAuthDemoMode()) {
+    await delay(500);
+    if (payload.token === "expirado" || payload.token.trim().length === 0) {
+      return { ok: false, code: "TOKEN_INVALID", message: ERROR_MESSAGES.TOKEN_INVALID };
+    }
+    return { ok: true, data: {} };
+  }
+
+  return postJson<Record<string, never>>("/api/auth/reset-password", {
+    token: payload.token,
+    password: payload.password,
+  });
 }

@@ -1,161 +1,160 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Map } from "lucide-react";
-import { AUTH_GOOGLE } from "@/lib/auth/config";
-import { AUTH_ROUTES, withCallback } from "@/lib/auth/routes";
-import { fieldErrorsFromZod, loginSchema } from "@/lib/auth/schemas";
-import { login, startGoogleLogin } from "@/lib/auth/auth-service";
-import { describeAuthError } from "@/lib/auth/messages";
-import { useSingleFlight } from "@/hooks/use-single-flight";
+import { Map as MapIcon } from "lucide-react";
 import {
-  Alert,
-  Divider,
-  GoogleButton,
-  LiveStatus,
+  getGoogleAuthUrl,
+  login,
+  resendVerification,
+} from "@/lib/auth/auth-service";
+import { AUTH_ROUTES } from "@/lib/auth/routes";
+import { getFirstZodErrors, loginSchema } from "@/lib/auth/validation";
+import {
+  AuthAlert,
+  DemoBanner,
+  GoogleDividerAndButton,
+  MercuryButton,
   PasswordField,
-  SubmitButton,
   TextField,
-  focusFirstError,
-} from "./fields";
+} from "@/components/auth/fields";
 
-type FieldName = "email" | "password";
-type Status = "idle" | "loading" | "success";
-
-export function LoginForm({ redirectTo }: { redirectTo: string }) {
+export function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
   const router = useRouter();
-  const singleFlight = useSingleFlight();
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = React.useState<string | null>(null);
+  const [resendMessage, setResendMessage] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [resending, setResending] = React.useState(false);
 
-  const [values, setValues] = useState({ email: "", password: "" });
-  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [status, setStatus] = useState<Status>("idle");
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+    setResendMessage(null);
+    setUnverifiedEmail(null);
 
-  const loading = status === "loading";
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      setFieldErrors(getFirstZodErrors(parsed.error.issues));
+      return;
+    }
 
-  // Depois do sucesso, segue para o destino (já validado como rota interna)
-  useEffect(() => {
-    if (status !== "success") return;
-    const id = setTimeout(() => {
-      router.replace(redirectTo);
-      router.refresh();
-    }, 900);
-    return () => clearTimeout(id);
-  }, [status, redirectTo, router]);
+    setFieldErrors({});
+    setLoading(true);
+    const result = await login(parsed.data);
+    setLoading(false);
 
-  function update(field: FieldName, value: string) {
-    setValues((v) => ({ ...v, [field]: value }));
-    if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
+    if (!result.ok) {
+      setFormError(result.message);
+      if (result.code === "EMAIL_NOT_VERIFIED") {
+        setUnverifiedEmail(parsed.data.email);
+      }
+      return;
+    }
+
+    router.push(redirectTo);
+    router.refresh();
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    void singleFlight(async () => {
-      setFormError(null);
-      setStatus("idle");
+  async function handleResend() {
+    if (!unverifiedEmail) return;
+    setResending(true);
+    setResendMessage(null);
+    setFormError(null);
+    const result = await resendVerification(unverifiedEmail);
+    setResending(false);
 
-      const parsed = loginSchema.safeParse(values);
-      if (!parsed.success) {
-        const fieldErrors = fieldErrorsFromZod<FieldName>(parsed.error);
-        setErrors(fieldErrors);
-        focusFirstError([["email", "login-email"], ["password", "login-senha"]], fieldErrors);
-        return;
-      }
-
-      setErrors({});
-      setStatus("loading");
-      try {
-        await login(parsed.data);
-        setStatus("success");
-      } catch (error) {
-        setStatus("idle");
-        setFormError(describeAuthError(error));
-      }
-    });
+    if (!result.ok) {
+      setFormError(result.message);
+      return;
+    }
+    setResendMessage(
+      "Se o e-mail ainda não foi confirmado, enviamos um novo link de confirmação."
+    );
   }
 
-  function handleGoogle() {
-    void singleFlight(async () => {
-      setFormError(null);
-      setStatus("loading");
-      try {
-        const result = await startGoogleLogin(redirectTo);
-        // "redirected": o navegador vai para o Google; mantém o carregamento
-        if (result === "authenticated") setStatus("success");
-      } catch (error) {
-        setStatus("idle");
-        setFormError(describeAuthError(error));
-      }
-    });
-  }
+  const registerHref =
+    redirectTo !== "/"
+      ? `${AUTH_ROUTES.cadastro}?callbackUrl=${encodeURIComponent(redirectTo)}`
+      : AUTH_ROUTES.cadastro;
 
   return (
-    <>
-      <form onSubmit={handleSubmit} noValidate aria-busy={loading}>
-        {formError && <Alert variant="error">{formError}</Alert>}
-        <LiveStatus>
-          {status === "success" && <Alert variant="success">Tudo certo! Você entrou na sua conta.</Alert>}
-        </LiveStatus>
+    <form onSubmit={handleSubmit} noValidate>
+      <DemoBanner />
 
-        <TextField
-          id="login-email"
-          label="E-mail"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder="voce@exemplo.com"
-          required
-          value={values.email}
-          onChange={(e) => update("email", e.target.value)}
-          error={errors.email}
-          disabled={loading}
-        />
+      {formError ? <AuthAlert variant="error">{formError}</AuthAlert> : null}
+      {resendMessage ? <AuthAlert variant="success">{resendMessage}</AuthAlert> : null}
 
-        <PasswordField
-          id="login-senha"
-          label="Senha"
-          name="password"
-          autoComplete="current-password"
-          placeholder="Digite sua senha"
-          required
-          value={values.password}
-          onChange={(e) => update("password", e.target.value)}
-          error={errors.password}
-          disabled={loading}
-        />
-
-        <div className="field-link">
-          <Link href={withCallback(AUTH_ROUTES.esqueciSenha, redirectTo)} className="text-link">
-            Esqueci minha senha
-          </Link>
+      {unverifiedEmail ? (
+        <div className="mb-4">
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={handleResend}
+            disabled={resending}
+          >
+            {resending ? "Reenviando..." : "Reenviar e-mail de confirmação"}
+          </button>
         </div>
+      ) : null}
 
-        <SubmitButton loading={loading} loadingLabel="Entrando…">
-          Entrar
-        </SubmitButton>
+      <TextField
+        id="login-email"
+        name="email"
+        label="E-mail"
+        type="email"
+        value={email}
+        onChange={setEmail}
+        placeholder="voce@exemplo.com"
+        autoComplete="email"
+        disabled={loading}
+        error={fieldErrors.email}
+      />
 
-        {AUTH_GOOGLE && (
-          <>
-            <Divider />
-            <GoogleButton onClick={handleGoogle} disabled={loading} />
-          </>
-        )}
-      </form>
+      <PasswordField
+        id="login-password"
+        name="password"
+        label="Senha"
+        value={password}
+        onChange={setPassword}
+        placeholder="Sua senha"
+        autoComplete="current-password"
+        disabled={loading}
+        error={fieldErrors.password}
+      />
+
+      <div className="field-link">
+        <Link href={AUTH_ROUTES.esqueciSenha} className="text-link">
+          Esqueci minha senha
+        </Link>
+      </div>
+
+      <MercuryButton loading={loading} loadingLabel="Entrando...">
+        Entrar
+      </MercuryButton>
+
+      <GoogleDividerAndButton
+        href={getGoogleAuthUrl(redirectTo)}
+        disabled={loading}
+      />
+
+      <div className="stack" style={{ marginTop: 12 }}>
+        <Link href={AUTH_ROUTES.home} className="explore-link">
+          <MapIcon size={16} aria-hidden="true" />
+          <span>Explorar o mapa sem entrar</span>
+        </Link>
+      </div>
 
       <p className="switch-line">
-        Não tem conta?{" "}
-        <Link href={withCallback(AUTH_ROUTES.cadastro, redirectTo)} className="inline-link">
+        <span>Não tem conta?</span>
+        <Link href={registerHref} className="inline-link">
           Criar conta
         </Link>
       </p>
-
-      <Link href={AUTH_ROUTES.home} className="explore-link">
-        <Map size={18} aria-hidden="true" />
-        Explorar o mapa sem entrar
-      </Link>
-    </>
+    </form>
   );
 }

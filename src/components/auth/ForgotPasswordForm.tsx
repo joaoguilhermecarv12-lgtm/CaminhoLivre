@@ -1,136 +1,129 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { useState } from "react";
+import { forgotPassword } from "@/lib/auth/auth-service";
 import { AUTH_ROUTES } from "@/lib/auth/routes";
-import { fieldErrorsFromZod, forgotSchema } from "@/lib/auth/schemas";
-import { AuthError, requestPasswordReset } from "@/lib/auth/auth-service";
-import { describeAuthError } from "@/lib/auth/messages";
-import { useCooldown } from "@/hooks/use-cooldown";
-import { useSingleFlight } from "@/hooks/use-single-flight";
-import { Alert, LiveStatus, StatePanel, SubmitButton, TextField } from "./fields";
-
-const RESEND_COOLDOWN_SECONDS = 60;
+import { forgotPasswordSchema, getFirstZodErrors } from "@/lib/auth/validation";
+import {
+  AuthAlert,
+  DemoBanner,
+  MercuryButton,
+  TextField,
+} from "@/components/auth/fields";
 
 export function ForgotPasswordForm() {
-  const singleFlight = useSingleFlight();
-  const cooldown = useCooldown();
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  const [email, setEmail] = React.useState("");
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [submittedEmail, setSubmittedEmail] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [cooldown, setCooldown] = React.useState(0);
 
-  const [email, setEmail] = useState("");
-  const [emailError, setEmailError] = useState<string | undefined>();
-  const [formError, setFormError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [resendNotice, setResendNotice] = useState<string | null>(null);
-
-  async function send(address: string): Promise<boolean> {
-    setFormError(null);
-    setLoading(true);
-    try {
-      await requestPasswordReset(address);
-      cooldown.start(RESEND_COOLDOWN_SECONDS);
-      return true;
-    } catch (error) {
-      if (error instanceof AuthError && error.code === "RATE_LIMITED") {
-        cooldown.start(error.retryAfter ?? RESEND_COOLDOWN_SECONDS);
-      }
-      setFormError(describeAuthError(error));
-      return false;
-    } finally {
-      setLoading(false);
+  React.useEffect(() => {
+    if (submittedEmail) {
+      headingRef.current?.focus();
     }
-  }
+  }, [submittedEmail]);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    void singleFlight(async () => {
-      if (cooldown.remaining > 0) return;
-      const parsed = forgotSchema.safeParse({ email });
-      if (!parsed.success) {
-        setEmailError(fieldErrorsFromZod<"email">(parsed.error).email);
-        document.getElementById("esqueci-email")?.focus();
-        return;
+  React.useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+
+    const parsed = forgotPasswordSchema.safeParse({ email });
+    if (!parsed.success) {
+      setFieldErrors(getFirstZodErrors(parsed.error.issues));
+      return;
+    }
+
+    setFieldErrors({});
+    setLoading(true);
+    const result = await forgotPassword(parsed.data);
+    setLoading(false);
+
+    if (!result.ok) {
+      setFormError(result.message);
+      if (result.retryAfterSeconds) {
+        setCooldown(result.retryAfterSeconds);
       }
-      setEmailError(undefined);
-      if (await send(parsed.data.email)) setSent(true);
-    });
+      return;
+    }
+
+    setSubmittedEmail(parsed.data.email);
   }
 
-  function handleResend() {
-    void singleFlight(async () => {
-      if (cooldown.remaining > 0) return;
-      setResendNotice(null);
-      if (await send(email.trim())) setResendNotice("Pedido reenviado.");
-    });
-  }
-
-  if (sent) {
+  if (submittedEmail) {
     return (
-      <>
-        <StatePanel title="Verifique seu e-mail">
-          <p>
-            Se houver uma conta associada a este e-mail, enviamos as instruções para redefinir sua
-            senha.
-          </p>
-          <p className="muted">Não chegou? Confira a caixa de spam ou peça um novo link abaixo.</p>
-          <LiveStatus>{resendNotice && <Alert variant="success">{resendNotice}</Alert>}</LiveStatus>
-          {formError && <Alert variant="error">{formError}</Alert>}
-          <button
-            type="button"
-            className="btn-outline"
-            onClick={handleResend}
-            disabled={loading || cooldown.remaining > 0}
-          >
-            {loading
-              ? "Reenviando…"
-              : cooldown.remaining > 0
-                ? `Reenviar link em ${cooldown.remaining}s`
-                : "Reenviar link de recuperação"}
-          </button>
-        </StatePanel>
+      <section className="state-panel" aria-live="polite">
+        <h2 ref={headingRef} tabIndex={-1}>
+          Verifique seu e-mail
+        </h2>
+        <p>
+          Se existir uma conta associada a <strong>{submittedEmail}</strong>,
+          enviamos um link para redefinir sua senha. Confira também a pasta de spam.
+        </p>
+
+        <div className="submit-wrap" data-loading="false">
+          <span className="mercury-drop" aria-hidden="true" />
+          <Link href={AUTH_ROUTES.entrar} className="btn-base">
+            Voltar para entrar
+          </Link>
+        </div>
 
         <p className="switch-line">
-          <Link href={AUTH_ROUTES.entrar} className="inline-link">
-            Voltar para o login
-          </Link>
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => setSubmittedEmail(null)}
+          >
+            Usar outro e-mail
+          </button>
         </p>
-      </>
+      </section>
     );
   }
 
   return (
-    <>
-      <form onSubmit={handleSubmit} noValidate aria-busy={loading}>
-        {formError && <Alert variant="error">{formError}</Alert>}
+    <form onSubmit={handleSubmit} noValidate>
+      <DemoBanner />
 
-        <TextField
-          id="esqueci-email"
-          label="E-mail"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder="voce@exemplo.com"
-          required
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            if (emailError) setEmailError(undefined);
-          }}
-          error={emailError}
-          disabled={loading}
-        />
+      {formError ? <AuthAlert variant="error">{formError}</AuthAlert> : null}
 
-        <SubmitButton loading={loading} loadingLabel="Enviando…">
-          Enviar link de recuperação
-        </SubmitButton>
-      </form>
+      <TextField
+        id="forgot-email"
+        name="email"
+        label="E-mail da conta"
+        type="email"
+        value={email}
+        onChange={setEmail}
+        placeholder="voce@exemplo.com"
+        autoComplete="email"
+        disabled={loading || cooldown > 0}
+        error={fieldErrors.email}
+      />
+
+      <MercuryButton
+        loading={loading}
+        loadingLabel="Enviando..."
+        disabled={cooldown > 0}
+      >
+        {cooldown > 0 ? `Aguarde ${cooldown}s` : "Enviar link"}
+      </MercuryButton>
 
       <p className="switch-line">
         <Link href={AUTH_ROUTES.entrar} className="inline-link">
-          Voltar para o login
+          Voltar para entrar
         </Link>
       </p>
-    </>
+    </form>
   );
 }

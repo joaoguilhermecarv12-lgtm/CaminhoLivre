@@ -1,186 +1,176 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { resetPassword } from "@/lib/auth/auth-service";
 import { AUTH_ROUTES } from "@/lib/auth/routes";
-import { fieldErrorsFromZod, resetSchema } from "@/lib/auth/schemas";
-import { AuthError, resetPassword } from "@/lib/auth/auth-service";
-import { describeAuthError } from "@/lib/auth/messages";
-import { useSingleFlight } from "@/hooks/use-single-flight";
+import { getFirstZodErrors, resetPasswordSchema } from "@/lib/auth/validation";
 import {
-  Alert,
-  LinkButton,
+  AuthAlert,
+  DemoBanner,
+  MercuryButton,
   PasswordField,
   PasswordRequirements,
-  StatePanel,
-  SubmitButton,
-  focusFirstError,
-} from "./fields";
-
-type Phase = "checking" | "ready" | "invalid" | "done";
-type FieldName = "password" | "confirm";
-
-/** O token vem no link do e-mail: ?token=... ou #token=... */
-function readResetToken(): string | null {
-  const fromHash = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token");
-  const fromQuery = new URLSearchParams(window.location.search).get("token");
-  const token = (fromHash ?? fromQuery ?? "").trim();
-  return token.length > 0 && token.length <= 2048 ? token : null;
-}
+} from "@/components/auth/fields";
 
 export function ResetPasswordForm() {
-  const singleFlight = useSingleFlight();
-  const tokenRef = useRef<string | null>(null);
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  const [token, setToken] = React.useState<string | null>(null);
+  const [tokenChecked, setTokenChecked] = React.useState(false);
 
-  const [phase, setPhase] = useState<Phase>("checking");
-  const [values, setValues] = useState({ password: "", confirm: "" });
-  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
-  const [touchedConfirm, setTouchedConfirm] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [password, setPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [invalidToken, setInvalidToken] = React.useState(false);
+  const [done, setDone] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
 
-  useEffect(() => {
-    // O ref sobrevive à remontagem do modo estrito: o token é lido uma vez e removido da URL
-    const token = tokenRef.current ?? readResetToken();
-    if (token) {
-      tokenRef.current = token;
-      // Tira o token da barra de endereço (histórico, capturas de tela, Referer)
+  // Lê o token de ?token= ou #token= no cliente e limpa a URL imediatamente.
+  React.useEffect(() => {
+    const queryParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const rawToken = queryParams.get("token") ?? hashParams.get("token");
+
+    if (queryParams.has("token") || hashParams.has("token")) {
       window.history.replaceState(null, "", window.location.pathname);
-      setPhase("ready");
-    } else {
-      setPhase("invalid");
     }
+
+    if (rawToken && rawToken.trim().length > 0) {
+      setToken(rawToken.trim());
+    } else {
+      setInvalidToken(true);
+    }
+    setTokenChecked(true);
   }, []);
 
-  function update(field: FieldName, value: string) {
-    setValues((v) => ({ ...v, [field]: value }));
-    setErrors((e) => ({ ...e, [field]: undefined, ...(field === "password" ? { confirm: undefined } : {}) }));
-  }
+  React.useEffect(() => {
+    if (done || invalidToken) {
+      headingRef.current?.focus();
+    }
+  }, [done, invalidToken]);
 
-  const mismatch = values.confirm.length > 0 && values.confirm !== values.password;
-  const confirmError = errors.confirm ?? (touchedConfirm && mismatch ? "As senhas não são iguais." : undefined);
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!token) {
+      setInvalidToken(true);
+      return;
+    }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    void singleFlight(async () => {
-      setFormError(null);
-      const token = tokenRef.current;
-      if (!token) {
-        setPhase("invalid");
-        return;
-      }
+    setFormError(null);
+    const parsed = resetPasswordSchema.safeParse({ password, confirmPassword });
+    if (!parsed.success) {
+      setFieldErrors(getFirstZodErrors(parsed.error.issues));
+      return;
+    }
 
-      const parsed = resetSchema.safeParse(values);
-      if (!parsed.success) {
-        const fieldErrors = fieldErrorsFromZod<FieldName>(parsed.error);
-        setErrors(fieldErrors);
-        setTouchedConfirm(true);
-        focusFirstError([["password", "redefinir-senha"], ["confirm", "redefinir-confirmar"]], fieldErrors);
-        return;
-      }
-
-      setErrors({});
-      setLoading(true);
-      try {
-        await resetPassword({ token, password: parsed.data.password });
-        tokenRef.current = null;
-        setPhase("done");
-      } catch (error) {
-        if (error instanceof AuthError && error.code === "TOKEN_INVALID") {
-          tokenRef.current = null;
-          setPhase("invalid");
-        } else if (error instanceof AuthError && error.code === "WEAK_PASSWORD") {
-          setErrors({ password: describeAuthError(error) });
-          document.getElementById("redefinir-senha")?.focus();
-        } else {
-          setFormError(describeAuthError(error));
-        }
-      } finally {
-        setLoading(false);
-      }
+    setFieldErrors({});
+    setLoading(true);
+    const result = await resetPassword({
+      token,
+      password: parsed.data.password,
     });
+    setLoading(false);
+
+    if (!result.ok) {
+      if (result.code === "TOKEN_INVALID") {
+        setInvalidToken(true);
+        return;
+      }
+      setFormError(result.message);
+      return;
+    }
+
+    setDone(true);
   }
 
-  if (phase === "checking") {
+  if (!tokenChecked) {
     return (
-      <p role="status" className="muted">
-        Verificando o link…
-      </p>
+      <section className="state-panel" aria-live="polite">
+        <p className="muted">Validando link de recuperação...</p>
+      </section>
     );
   }
 
-  if (phase === "invalid") {
+  if (done) {
     return (
-      <>
-        <StatePanel title="Link inválido ou expirado">
-          <p>
-            Por segurança, os links de recuperação funcionam por tempo limitado e apenas uma vez.
-            Peça um novo link para continuar.
-          </p>
-          <LinkButton href={AUTH_ROUTES.esqueciSenha}>Solicitar novo link</LinkButton>
-        </StatePanel>
+      <section className="state-panel" aria-live="polite">
+        <h2 ref={headingRef} tabIndex={-1}>
+          Senha atualizada
+        </h2>
+        <p>Sua nova senha foi salva. Você já pode entrar na sua conta.</p>
+
+        <div className="submit-wrap" data-loading="false">
+          <span className="mercury-drop" aria-hidden="true" />
+          <Link href={AUTH_ROUTES.entrar} className="btn-base">
+            Entrar agora
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (invalidToken) {
+    return (
+      <section className="state-panel" aria-live="polite">
+        <h2 ref={headingRef} tabIndex={-1}>
+          Link inválido ou expirado
+        </h2>
+        <AuthAlert variant="error">
+          Este link de recuperação não é mais válido. Solicite um novo link para redefinir sua senha.
+        </AuthAlert>
+
+        <div className="submit-wrap" data-loading="false">
+          <span className="mercury-drop" aria-hidden="true" />
+          <Link href={AUTH_ROUTES.esqueciSenha} className="btn-base">
+            Pedir novo link
+          </Link>
+        </div>
 
         <p className="switch-line">
           <Link href={AUTH_ROUTES.entrar} className="inline-link">
-            Voltar para o login
+            Voltar para entrar
           </Link>
         </p>
-      </>
-    );
-  }
-
-  if (phase === "done") {
-    return (
-      <StatePanel title="Senha redefinida">
-        <p>Tudo certo! Sua senha foi alterada. Use a nova senha para entrar na sua conta.</p>
-        <LinkButton href={AUTH_ROUTES.entrar}>Ir para o login</LinkButton>
-      </StatePanel>
+      </section>
     );
   }
 
   return (
-    <>
-      <form onSubmit={handleSubmit} noValidate aria-busy={loading}>
-        {formError && <Alert variant="error">{formError}</Alert>}
+    <form onSubmit={handleSubmit} noValidate>
+      <DemoBanner />
 
-        <PasswordField
-          id="redefinir-senha"
-          label="Nova senha"
-          name="password"
-          autoComplete="new-password"
-          placeholder="Crie a nova senha"
-          required
-          value={values.password}
-          onChange={(e) => update("password", e.target.value)}
-          error={errors.password}
-          hint={<PasswordRequirements value={values.password} />}
-          disabled={loading}
-        />
+      {formError ? <AuthAlert variant="error">{formError}</AuthAlert> : null}
 
-        <PasswordField
-          id="redefinir-confirmar"
-          label="Confirmar nova senha"
-          name="confirm"
-          autoComplete="new-password"
-          placeholder="Repita a nova senha"
-          required
-          value={values.confirm}
-          onChange={(e) => update("confirm", e.target.value)}
-          onBlur={() => setTouchedConfirm(true)}
-          error={confirmError}
-          disabled={loading}
-        />
+      <PasswordField
+        id="reset-password"
+        name="password"
+        label="Nova senha"
+        value={password}
+        onChange={setPassword}
+        placeholder="Crie uma nova senha forte"
+        autoComplete="new-password"
+        disabled={loading}
+        error={fieldErrors.password}
+      >
+        <PasswordRequirements password={password} />
+      </PasswordField>
 
-        <SubmitButton loading={loading} loadingLabel="Salvando…">
-          Redefinir senha
-        </SubmitButton>
-      </form>
+      <PasswordField
+        id="reset-confirm"
+        name="confirmPassword"
+        label="Confirmar nova senha"
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        placeholder="Repita a nova senha"
+        autoComplete="new-password"
+        disabled={loading}
+        error={fieldErrors.confirmPassword}
+      />
 
-      <p className="switch-line">
-        <Link href={AUTH_ROUTES.entrar} className="inline-link">
-          Voltar para o login
-        </Link>
-      </p>
-    </>
+      <MercuryButton loading={loading} loadingLabel="Salvando...">
+        Salvar nova senha
+      </MercuryButton>
+    </form>
   );
 }

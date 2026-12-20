@@ -1,61 +1,44 @@
-"use client";
-
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeftIcon, HomeIcon } from "lucide-react";
-
+import { Compass, Home, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { AUTH_ROUTES } from "@/lib/auth/routes";
 
 export function NotFound() {
-  const router = useRouter();
-
-  // Se a pessoa chegou direto pela URL (sem histórico), "Voltar" leva ao início
-  function handleBack() {
-    if (window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/");
-    }
-  }
-
   return (
-    <main className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden px-4">
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle
-            role="heading"
-            aria-level={1}
-            className="mask-b-from-20% mask-b-to-80% font-[family-name:var(--font-heading)] text-9xl font-extrabold"
-          >
-            404
-          </EmptyTitle>
-          <EmptyDescription className="-mt-8 text-base text-foreground/80">
-            A página que você procura pode ter sido movida ou não existe.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Button asChild>
-              <Link href="/">
-                <HomeIcon aria-hidden="true" />
-                Voltar ao início
-              </Link>
-            </Button>
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-background px-6 py-16 text-foreground">
+      <div className="w-full max-w-lg rounded-lg border border-border bg-card p-8 text-center sm:p-10">
+        <div className="mx-auto mb-5 inline-flex h-14 w-14 items-center justify-center rounded-full border border-border bg-accent text-foreground">
+          <Compass className="h-7 w-7" aria-hidden="true" />
+        </div>
 
-            <Button type="button" variant="outline" onClick={handleBack}>
-              <ArrowLeftIcon aria-hidden="true" />
-              Voltar
-            </Button>
-          </div>
-        </EmptyContent>
-      </Empty>
+        <p className="font-mono text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground">
+          Erro 404
+        </p>
+
+        <h1 className="mt-2 text-5xl font-extrabold tracking-tight sm:text-6xl">
+          Página não encontrada
+        </h1>
+
+        <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+          O endereço que você tentou acessar não existe ou foi movido. Volte para o início
+          ou entre na sua conta para continuar.
+        </p>
+
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <Button asChild size="lg">
+            <Link href={AUTH_ROUTES.home}>
+              <Home className="h-4 w-4" aria-hidden="true" />
+              Ir para o início
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link href={AUTH_ROUTES.entrar}>
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              Entrar na conta
+            </Link>
+          </Button>
+        </div>
+      </div>
     </main>
   );
 }

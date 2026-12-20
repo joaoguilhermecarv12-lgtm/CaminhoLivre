@@ -179,7 +179,6 @@ h1, h2, h3 {
 
   --animate-float: float 18s infinite alternate ease-in-out;
 
-  /* Movimento curto para as esferas não atravessarem atrás dos inputs */
   @keyframes float {
     0% { transform: translate(0, 0) scale(1); }
     50% { transform: translate(10px, -12px) scale(1.03); }
@@ -188,7 +187,6 @@ h1, h2, h3 {
 }
 
 .mercury-wrapper {
-  /* Preto puro + cinza/prateado monocromático (escopado só nas telas de auth) */
   --bg: #000000;
   --mercury: #ffffff;
   --accent: #ffffff;
@@ -218,13 +216,11 @@ h1, h2, h3 {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Foco visível de teclado com alto contraste */
 .mercury-wrapper :is(a, button):focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 3px;
 }
 
-/* Background Liquid Physics Simulation */
 .mercury-wrapper .stage {
   position: fixed;
   inset: 0;
@@ -232,22 +228,67 @@ h1, h2, h3 {
   pointer-events: none;
   overflow: hidden;
   filter: var(--filter-goo);
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 .mercury-wrapper .blob {
   position: absolute;
   background:
-    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 42%),
-    linear-gradient(145deg, #9a9a9a 0%, #5e5e5e 60%, #3d3d3d 100%);
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 44%),
+    linear-gradient(145deg, #9a9a9a 0%, #666666 55%, #3f3f3f 100%);
   border-radius: 50%;
   filter: blur(18px);
-  box-shadow: inset -12px -12px 24px rgba(0, 0, 0, 0.6),
+  box-shadow: inset -12px -12px 24px rgba(0, 0, 0, 0.55),
               8px 8px 26px rgba(255, 255, 255, 0.08);
-  transition: margin 0.1s ease-out;
+  transition: margin 0.12s ease-out;
+  will-change: transform;
 }
 
-/* Interface Container — margin: auto centraliza sem cortar o topo */
+.mercury-wrapper .blob-left-sm {
+  left: 3%;
+  bottom: 4%;
+  width: clamp(78px, 8vw, 128px);
+  height: clamp(78px, 8vw, 128px);
+  animation-duration: 16s;
+  animation-delay: -2s;
+}
+
+.mercury-wrapper .blob-left-md {
+  left: 15%;
+  bottom: 2%;
+  width: clamp(134px, 14vw, 224px);
+  height: clamp(134px, 14vw, 224px);
+  animation-duration: 21s;
+  animation-delay: -6s;
+}
+
+.mercury-wrapper .blob-right-main {
+  right: -5%;
+  bottom: -11%;
+  width: clamp(240px, 31vw, 480px);
+  height: clamp(240px, 31vw, 480px);
+  animation-duration: 24s;
+  animation-delay: -4s;
+}
+
+.mercury-wrapper .blob-right-top {
+  right: 11%;
+  bottom: 18%;
+  width: clamp(130px, 14vw, 230px);
+  height: clamp(130px, 14vw, 230px);
+  animation-duration: 19s;
+  animation-delay: -9s;
+}
+
+.mercury-wrapper .blob-right-bridge {
+  right: 19%;
+  bottom: -5%;
+  width: clamp(112px, 11vw, 178px);
+  height: clamp(112px, 11vw, 178px);
+  animation-duration: 22s;
+  animation-delay: -12s;
+}
+
 .mercury-wrapper .auth-container {
   position: relative;
   z-index: 10;
@@ -257,7 +298,6 @@ h1, h2, h3 {
   padding: 20px 28px;
 }
 
-/* Vinheta preta suave atrás do texto para leitura limpa */
 .mercury-wrapper .auth-container::before {
   content: "";
   position: absolute;
@@ -266,8 +306,8 @@ h1, h2, h3 {
   pointer-events: none;
   background: radial-gradient(
     ellipse at center,
-    rgba(0, 0, 0, 0.92) 0%,
-    rgba(0, 0, 0, 0.7) 48%,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.72) 48%,
     rgba(0, 0, 0, 0) 78%
   );
 }
@@ -317,7 +357,6 @@ h1, h2, h3 {
   color: var(--text-dim);
 }
 
-/* Form Elements */
 .mercury-wrapper .form-group {
   position: relative;
   margin-bottom: 16px;
@@ -412,7 +451,6 @@ h1, h2, h3 {
   cursor: pointer;
 }
 
-/* Erros e avisos */
 .mercury-wrapper .field-error {
   display: flex;
   align-items: flex-start;
@@ -449,11 +487,9 @@ h1, h2, h3 {
   border: 1px solid var(--sucesso);
 }
 
-/* The Mercury Button — pill branco sólido */
 .mercury-wrapper .submit-wrap {
   margin-top: 18px;
   position: relative;
-  filter: var(--filter-goo);
 }
 
 .mercury-wrapper .btn-base {
@@ -461,9 +497,10 @@ h1, h2, h3 {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #ffffff;
+  background: transparent;
   color: #000000;
   border: none;
+  border-radius: 50px;
   min-height: 46px;
   padding: 12px 32px;
   font-family: var(--font-heading), system-ui, sans-serif;
@@ -516,7 +553,6 @@ h1, h2, h3 {
   filter: none;
 }
 
-/* Separador "ou" e botão Google */
 .mercury-wrapper .divider {
   display: flex;
   align-items: center;
@@ -568,7 +604,6 @@ h1, h2, h3 {
   opacity: 0.55;
 }
 
-/* Acesso sem login — neutro monocromático */
 .mercury-wrapper .explore-link {
   display: flex;
   align-items: center;
@@ -594,17 +629,18 @@ h1, h2, h3 {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
-/* SVG Filter Definition Hidden Element */
 .mercury-wrapper .svg-filter-hidden {
   position: absolute;
   width: 0;
   height: 0;
 }
 
-/* Telas pequenas (360×740 / 390×844) */
 @media (max-width: 639px) {
   .mercury-wrapper {
     padding: 16px 12px;
+  }
+  .mercury-wrapper .stage {
+    opacity: 0.45;
   }
   .mercury-wrapper .auth-container {
     padding: 16px 20px;
@@ -632,7 +668,6 @@ h1, h2, h3 {
   }
 }
 
-/* Movimento reduzido */
 @media (prefers-reduced-motion: reduce) {
   .mercury-wrapper .blob {
     animation: none;
@@ -645,7 +680,6 @@ h1, h2, h3 {
 
 /* ==========================================================================
    Tokens shadcn/ui mapeados para os tokens do Caminho Livre
-   (acompanham o tema claro e o [data-contrast="high"])
    ========================================================================== */
 
 @theme inline {

@@ -1,90 +1,70 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
+import * as React from "react";
 
-type BlobData = {
-  size: number;
-  left: number;
-  top: number;
-  animationDelay: number;
-  animationDuration: number;
+type AuthBackdropProps = {
+  children: React.ReactNode;
 };
 
-/**
- * Fundo líquido (blobs + filtro #gooey + parallax) compartilhado pelas telas de autenticação.
- * Fica no layout do grupo (auth), então não reinicia ao navegar entre as telas.
- * Estilos: seção "Login Caminho Livre" do globals.css (escopados em .mercury-wrapper).
- */
-export function AuthBackdrop({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  // Valores aleatórios só no cliente, após a montagem (evita erro de hidratação).
-  const [blobsData, setBlobsData] = useState<BlobData[]>([]);
+const BLOBS = [
+  { className: "blob blob-left-sm animate-float", speed: 12 },
+  { className: "blob blob-left-md animate-float", speed: 20 },
+  { className: "blob blob-right-main animate-float", speed: 16 },
+  { className: "blob blob-right-top animate-float", speed: 24 },
+  { className: "blob blob-right-bridge animate-float", speed: 14 },
+] as const;
 
-  useEffect(() => {
-    setBlobsData(
-      Array.from({ length: 6 }).map(() => ({
-        size: Math.random() * 200 + 150,
-        left: Math.random() * 80 + 10,
-        top: Math.random() * 80 + 10,
-        animationDelay: Math.random() * -20,
-        animationDuration: Math.random() * 15 + 15,
-      }))
-    );
-  }, []);
+export function AuthBackdrop({ children }: AuthBackdropProps) {
+  const stageRef = React.useRef<HTMLDivElement>(null);
 
-  const blobRefs = useRef<(HTMLDivElement | null)[]>([]);
+  React.useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (media.matches) return;
 
-  useEffect(() => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stage = stageRef.current;
+    if (!stage) return;
 
-    const handleMouseMove = (e: MouseEvent) => {
-      const x = e.clientX / window.innerWidth;
-      const y = e.clientY / window.innerHeight;
-      blobRefs.current.forEach((blob, index) => {
-        if (blob) {
-          const speed = (index + 1) * 20;
-          // Margens para não sobrescrever o transform da animação CSS
-          blob.style.marginLeft = `${x * speed}px`;
-          blob.style.marginTop = `${y * speed}px`;
+    const blobEls = Array.from(stage.querySelectorAll<HTMLDivElement>(".blob"));
+    let rafId = 0;
+
+    function handleMove(event: MouseEvent) {
+      if (media.matches) return;
+      if (rafId) cancelAnimationFrame(rafId);
+
+      const x = event.clientX / window.innerWidth - 0.5;
+      const y = event.clientY / window.innerHeight - 0.5;
+
+      rafId = requestAnimationFrame(() => {
+        for (let i = 0; i < blobEls.length; i += 1) {
+          const el = blobEls[i];
+          if (!el) continue;
+          const speed = BLOBS[i]?.speed ?? 14;
+          el.style.marginLeft = `${x * speed}px`;
+          el.style.marginTop = `${y * speed}px`;
         }
       });
-    };
+    }
 
-    let attached = false;
-    const sync = () => {
-      if (reduceMotion.matches) {
-        if (attached) {
-          document.removeEventListener("mousemove", handleMouseMove);
-          attached = false;
-        }
-        blobRefs.current.forEach((blob) => {
-          if (blob) {
-            blob.style.marginLeft = "";
-            blob.style.marginTop = "";
-          }
-        });
-      } else if (!attached) {
-        document.addEventListener("mousemove", handleMouseMove);
-        attached = true;
+    function handleMotionChange() {
+      if (!media.matches) return;
+      for (const el of blobEls) {
+        el.style.marginLeft = "0px";
+        el.style.marginTop = "0px";
       }
-    };
+    }
 
-    sync();
-    reduceMotion.addEventListener("change", sync);
+    window.addEventListener("mousemove", handleMove, { passive: true });
+    media.addEventListener("change", handleMotionChange);
+
     return () => {
-      reduceMotion.removeEventListener("change", sync);
-      document.removeEventListener("mousemove", handleMouseMove);
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("mousemove", handleMove);
+      media.removeEventListener("change", handleMotionChange);
     };
   }, []);
 
   return (
-    <div className={cn("mercury-wrapper", className)}>
+    <div className="mercury-wrapper">
       <svg className="svg-filter-hidden" aria-hidden="true" focusable="false">
         <defs>
           <filter id="gooey">
@@ -92,7 +72,7 @@ export function AuthBackdrop({
             <feColorMatrix
               in="blur"
               mode="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -8"
               result="goo"
             />
             <feComposite in="SourceGraphic" in2="goo" operator="atop" />
@@ -100,23 +80,9 @@ export function AuthBackdrop({
         </defs>
       </svg>
 
-      <div className="stage" id="stage" aria-hidden="true">
-        {blobsData.map((data, index) => (
-          <div
-            key={index}
-            ref={(el) => {
-              blobRefs.current[index] = el;
-            }}
-            className="blob animate-float"
-            style={{
-              width: `${data.size}px`,
-              height: `${data.size}px`,
-              left: `${data.left}%`,
-              top: `${data.top}%`,
-              animationDelay: `${data.animationDelay}s`,
-              animationDuration: `${data.animationDuration}s`,
-            }}
-          />
+      <div ref={stageRef} className="stage" aria-hidden="true">
+        {BLOBS.map((blob) => (
+          <div key={blob.className} className={blob.className} />
         ))}
       </div>
 

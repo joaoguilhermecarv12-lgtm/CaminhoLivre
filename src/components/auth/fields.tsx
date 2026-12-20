@@ -1,66 +1,49 @@
 "use client";
 
-import Link from "next/link";
-import React, { useEffect, useId, useRef, useState } from "react";
-import { AlertCircle, Check, CheckCircle2, Circle, Eye, EyeOff, Loader2 } from "lucide-react";
-import { passwordRules } from "@/lib/auth/schemas";
+import * as React from "react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Circle,
+  Eye,
+  EyeOff,
+  Loader2,
+} from "lucide-react";
+import { isAuthDemoMode, isGoogleAuthEnabled } from "@/lib/auth/auth-service";
+import { passwordChecks } from "@/lib/auth/validation";
 
-/* ------------------------------ Mensagens ------------------------------ */
-
-export function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="field-error">
-      <AlertCircle size={18} aria-hidden="true" className="icon" />
-      <span>{message}</span>
-    </p>
-  );
-}
-
-export function Alert({
-  variant,
-  children,
-}: {
-  variant: "error" | "success";
-  children: React.ReactNode;
-}) {
-  const Icon = variant === "error" ? AlertCircle : CheckCircle2;
-  return (
-    <div role={variant === "error" ? "alert" : undefined} className={`alert alert-${variant}`}>
-      <Icon size={20} aria-hidden="true" className="icon" />
-      <div>{children}</div>
-    </div>
-  );
-}
-
-/** Região sempre presente: leitores de tela anunciam o que aparecer aqui. */
-export function LiveStatus({ children }: { children?: React.ReactNode }) {
-  return <div aria-live="polite">{children}</div>;
-}
-
-/* -------------------------------- Campos -------------------------------- */
-
-type TextFieldProps = Omit<React.ComponentProps<"input">, "id"> & {
+type TextFieldProps = {
   id: string;
+  name: string;
   label: string;
+  type?: "text" | "email";
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  autoComplete?: string;
+  disabled?: boolean;
   error?: string;
-  hint?: React.ReactNode;
-  trailing?: React.ReactNode;
+  hint?: string;
 };
 
 export function TextField({
   id,
+  name,
   label,
+  type = "text",
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  disabled = false,
   error,
   hint,
-  trailing,
-  "aria-describedby": extraDescribedBy,
-  ...props
 }: TextFieldProps) {
-  const errorId = `${id}-erro`;
-  const hintId = `${id}-dica`;
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   const describedBy =
-    [extraDescribedBy, hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") ||
+    [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") ||
     undefined;
 
   return (
@@ -69,92 +52,184 @@ export function TextField({
       <div className="input-wrap">
         <input
           id={id}
-          aria-invalid={error ? true : undefined}
+          name={name}
+          type={type}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          disabled={disabled}
+          aria-invalid={error ? "true" : undefined}
           aria-describedby={describedBy}
-          {...props}
         />
-        <div className="input-glow"></div>
-        {trailing}
+        <span className="input-glow" aria-hidden="true" />
       </div>
-      {hint && (
-        <div id={hintId} className="field-hint">
+
+      {hint ? (
+        <p id={hintId} className="field-hint">
           {hint}
-        </div>
-      )}
-      <FieldError id={errorId} message={error} />
+        </p>
+      ) : null}
+
+      {error ? (
+        <p id={errorId} className="field-error" role="alert">
+          <AlertCircle className="icon" size={16} aria-hidden="true" />
+          <span>{error}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
 
-export function PasswordField(props: Omit<TextFieldProps, "type" | "trailing">) {
-  const [show, setShow] = useState(false);
+type PasswordFieldProps = {
+  id: string;
+  name: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  autoComplete?: string;
+  disabled?: boolean;
+  error?: string;
+  children?: React.ReactNode;
+};
+
+export function PasswordField({
+  id,
+  name,
+  label,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  disabled = false,
+  error,
+  children,
+}: PasswordFieldProps) {
+  const [visible, setVisible] = React.useState(false);
+  const errorId = `${id}-error`;
+
   return (
-    <TextField
-      {...props}
-      type={show ? "text" : "password"}
-      className="has-toggle"
-      trailing={
+    <div className="form-group">
+      <label htmlFor={id}>{label}</label>
+      <div className="input-wrap">
+        <input
+          id={id}
+          name={name}
+          type={visible ? "text" : "password"}
+          className="has-toggle"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          disabled={disabled}
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={error ? errorId : undefined}
+        />
+        <span className="input-glow" aria-hidden="true" />
         <button
           type="button"
           className="toggle-senha"
-          onClick={() => setShow((s) => !s)}
-          aria-label={show ? "Ocultar senha" : "Mostrar senha"}
-          aria-pressed={show}
+          onClick={() => setVisible((prev) => !prev)}
+          disabled={disabled}
+          aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+          aria-pressed={visible}
         >
-          {show ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+          {visible ? (
+            <EyeOff size={18} aria-hidden="true" />
+          ) : (
+            <Eye size={18} aria-hidden="true" />
+          )}
         </button>
-      }
-    />
+      </div>
+
+      {children}
+
+      {error ? (
+        <p id={errorId} className="field-error" role="alert">
+          <AlertCircle className="icon" size={16} aria-hidden="true" />
+          <span>{error}</span>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
-export function PasswordRequirements({ value }: { value: string }) {
+export function PasswordRequirements({ password }: { password: string }) {
   return (
-    <ul className="requisitos" aria-label="Requisitos da senha">
-      {passwordRules.map((rule) => {
-        const ok = rule.test(value);
-        return (
-          <li key={rule.id} data-ok={ok}>
-            {ok ? <Check size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />}
-            <span>
-              {rule.label}
-              <span className="sr-only">{ok ? " (atendido)" : " (pendente)"}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="field-hint">
+      <ul className="requisitos" aria-label="Requisitos da senha">
+        {passwordChecks.map((rule) => {
+          const ok = rule.test(password);
+          return (
+            <li key={rule.id} data-ok={ok ? "true" : "false"}>
+              {ok ? (
+                <Check size={14} aria-hidden="true" />
+              ) : (
+                <Circle size={12} aria-hidden="true" />
+              )}
+              <span>{rule.label}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
-/** Foca o primeiro campo com erro, na ordem do formulário. */
-export function focusFirstError(
-  order: readonly (readonly [field: string, elementId: string])[],
-  errors: Record<string, string | undefined>
-) {
-  const first = order.find(([field]) => errors[field]);
-  if (first) document.getElementById(first[1])?.focus();
-}
-
-/* -------------------------------- Botões -------------------------------- */
-
-export function SubmitButton({
-  loading,
-  loadingLabel,
-  children,
-}: {
-  loading: boolean;
-  loadingLabel: string;
+type AuthAlertProps = {
+  variant: "error" | "success";
   children: React.ReactNode;
-}) {
+};
+
+export function AuthAlert({ variant, children }: AuthAlertProps) {
+  const isError = variant === "error";
   return (
-    <div className="submit-wrap" data-loading={loading}>
-      <div className="mercury-drop"></div>
-      <button type="submit" className="btn-base" disabled={loading}>
+    <div
+      className={isError ? "alert alert-error" : "alert alert-success"}
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
+    >
+      {isError ? (
+        <AlertCircle className="icon" size={18} aria-hidden="true" />
+      ) : (
+        <CheckCircle2 className="icon" size={18} aria-hidden="true" />
+      )}
+      <span>{children}</span>
+    </div>
+  );
+}
+
+type MercuryButtonProps = {
+  type?: "submit" | "button";
+  loading?: boolean;
+  loadingLabel?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+  children: React.ReactNode;
+};
+
+export function MercuryButton({
+  type = "submit",
+  loading = false,
+  loadingLabel = "Enviando...",
+  disabled = false,
+  onClick,
+  children,
+}: MercuryButtonProps) {
+  return (
+    <div className="submit-wrap" data-loading={loading ? "true" : "false"}>
+      <span className="mercury-drop" aria-hidden="true" />
+      <button
+        type={type}
+        className="btn-base"
+        disabled={disabled || loading}
+        onClick={onClick}
+      >
         {loading ? (
           <>
-            <Loader2 size={20} className="animate-spin" aria-hidden="true" />
-            {loadingLabel}
+            <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+            <span>{loadingLabel}</span>
           </>
         ) : (
           children
@@ -164,77 +239,62 @@ export function SubmitButton({
   );
 }
 
-/** Mesmo visual do botão principal, mas como link de navegação. */
-export function LinkButton({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <div className="submit-wrap">
-      <div className="mercury-drop"></div>
-      <Link href={href} className="btn-base">
-        {children}
-      </Link>
-    </div>
-  );
-}
-
-export function Divider() {
-  return (
-    <div className="divider" role="separator" aria-orientation="horizontal">
-      <span className="line" />
-      <span className="text">ou</span>
-      <span className="line" />
-    </div>
-  );
-}
-
-function GoogleIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.81z" />
-      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.94H1.28v3.1A12 12 0 0 0 12 24z" />
-      <path fill="#FBBC05" d="M5.29 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.28a12 12 0 0 0 0 10.8l4.01-3.1z" />
-      <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.28 6.6l4.01 3.1C6.23 6.86 8.88 4.75 12 4.75z" />
-    </svg>
-  );
-}
-
-export function GoogleButton({
-  onClick,
-  disabled,
+export function GoogleDividerAndButton({
+  href,
+  disabled = false,
 }: {
-  onClick: () => void;
+  href: string;
   disabled?: boolean;
 }) {
+  if (!isGoogleAuthEnabled()) return null;
+
   return (
-    <button type="button" className="btn-outline" onClick={onClick} disabled={disabled}>
-      <GoogleIcon />
-      Continuar com Google
-    </button>
+    <>
+      <div className="divider" aria-hidden="true">
+        <span className="line" />
+        <span className="text">ou</span>
+        <span className="line" />
+      </div>
+
+      {disabled ? (
+        <button type="button" className="btn-google" disabled>
+          Continuar com Google
+        </button>
+      ) : (
+        <a href={href} className="btn-google">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#EA4335"
+              d="M12 5.04c1.64 0 3.11.56 4.27 1.66l3.2-3.2C17.53 1.7 15.01.72 12 .72 7.42.72 3.47 3.35 1.54 7.18l3.73 2.9C6.16 7.14 8.85 5.04 12 5.04z"
+            />
+            <path
+              fill="#4285F4"
+              d="M23.04 12.27c0-.76-.07-1.49-.19-2.2H12v4.36h6.2c-.27 1.44-1.08 2.66-2.3 3.48l3.7 2.87c2.16-1.99 3.44-4.93 3.44-8.51z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.27 13.92a6.98 6.98 0 0 1 0-4.44L1.54 6.58a11.27 11.27 0 0 0 0 10.24l3.73-2.9z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 23.28c3.04 0 5.59-1.01 7.45-2.73l-3.7-2.87c-1.01.68-2.3 1.09-3.75 1.09-3.15 0-5.84-2.1-6.73-4.99L1.54 16.68c1.93 3.83 5.88 6.6 10.46 6.6z"
+            />
+          </svg>
+          <span>Continuar com Google</span>
+        </a>
+      )}
+    </>
   );
 }
 
-/* ----------------------- Painel de estado (sucesso etc.) ----------------------- */
-
-/** Troca o formulário por uma mensagem e leva o foco ao título (teclado e leitor de tela). */
-export function StatePanel({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  const headingId = useId();
-  const ref = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
+export function DemoBanner() {
+  if (!isAuthDemoMode()) return null;
 
   return (
-    <section className="state-panel" aria-labelledby={headingId}>
-      <h2 id={headingId} ref={ref} tabIndex={-1}>
-        {title}
-      </h2>
-      {children}
-    </section>
+    <p className="demo-banner" role="note">
+      Modo demonstração ativo (somente desenvolvimento). Use{" "}
+      <strong>erro@teste.com</strong>, <strong>existe@teste.com</strong> ou{" "}
+      <strong>offline@teste.com</strong> para testar erros.
+    </p>
   );
 }

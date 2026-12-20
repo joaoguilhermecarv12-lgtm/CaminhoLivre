@@ -1,308 +1,251 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { AUTH_GOOGLE } from "@/lib/auth/config";
-import { AUTH_ROUTES, withCallback } from "@/lib/auth/routes";
-import { fieldErrorsFromZod, registerSchema } from "@/lib/auth/schemas";
-import { AuthError, register, resendVerification, startGoogleLogin } from "@/lib/auth/auth-service";
-import { describeAuthError } from "@/lib/auth/messages";
-import { LEGAL_ROUTES } from "@/lib/legal";
-import { useCooldown } from "@/hooks/use-cooldown";
-import { useSingleFlight } from "@/hooks/use-single-flight";
 import {
-  Alert,
-  Divider,
-  FieldError,
-  GoogleButton,
-  LiveStatus,
+  getGoogleAuthUrl,
+  register,
+  resendVerification,
+} from "@/lib/auth/auth-service";
+import { AUTH_ROUTES } from "@/lib/auth/routes";
+import { getFirstZodErrors, registerSchema } from "@/lib/auth/validation";
+import { LEGAL_LINKS } from "@/lib/legal";
+import {
+  AuthAlert,
+  DemoBanner,
+  GoogleDividerAndButton,
+  MercuryButton,
   PasswordField,
   PasswordRequirements,
-  StatePanel,
-  SubmitButton,
   TextField,
-  focusFirstError,
-} from "./fields";
+} from "@/components/auth/fields";
 
-type FieldName = "name" | "email" | "password" | "confirm" | "terms";
-type Status = "idle" | "loading" | "success";
-
-const RESEND_COOLDOWN_SECONDS = 60;
-
-function LegalLink({ href, children }: { href: string | null; children: React.ReactNode }) {
-  if (!href) return <span className="legal-text">{children}</span>;
-  return (
-    <Link href={href} className="inline-link" target="_blank" rel="noopener">
-      {children}
-      <span className="sr-only"> (abre em nova aba)</span>
-    </Link>
-  );
-}
-
-export function RegisterForm({ redirectTo }: { redirectTo: string }) {
+export function RegisterForm({ redirectTo = "/" }: { redirectTo?: string }) {
   const router = useRouter();
-  const singleFlight = useSingleFlight();
-  const cooldown = useCooldown();
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
 
-  const [values, setValues] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirm: "",
-    terms: false,
-  });
-  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
-  const [touchedConfirm, setTouchedConfirm] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [status, setStatus] = useState<Status>("idle");
-  const [phase, setPhase] = useState<"form" | "verify">("form");
-  const [resendNotice, setResendNotice] = useState<string | null>(null);
-  const [resendError, setResendError] = useState<string | null>(null);
-  const [resending, setResending] = useState(false);
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [acceptedTerms, setAcceptedTerms] = React.useState(false);
 
-  const loading = status === "loading";
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
 
-  useEffect(() => {
-    if (status !== "success") return;
-    const id = setTimeout(() => {
-      router.replace(redirectTo);
+  const [verificationEmail, setVerificationEmail] = React.useState<string | null>(null);
+  const [resending, setResending] = React.useState(false);
+  const [resendStatus, setResendStatus] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (verificationEmail) {
+      headingRef.current?.focus();
+    }
+  }, [verificationEmail]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+
+    const parsed = registerSchema.safeParse({
+      name,
+      email,
+      password,
+      confirmPassword,
+      acceptedTerms,
+    });
+
+    if (!parsed.success) {
+      setFieldErrors(getFirstZodErrors(parsed.error.issues));
+      return;
+    }
+
+    setFieldErrors({});
+    setLoading(true);
+    const result = await register({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      password: parsed.data.password,
+      acceptedTerms: true,
+    });
+    setLoading(false);
+
+    if (!result.ok) {
+      setFormError(result.message);
+      return;
+    }
+
+    if (result.data.status === "authenticated") {
+      router.push(redirectTo);
       router.refresh();
-    }, 900);
-    return () => clearTimeout(id);
-  }, [status, redirectTo, router]);
+      return;
+    }
 
-  function update<K extends FieldName>(field: K, value: (typeof values)[K]) {
-    setValues((v) => ({ ...v, [field]: value }));
-    setErrors((e) => ({ ...e, [field]: undefined, ...(field === "password" ? { confirm: undefined } : {}) }));
-  }
-
-  const mismatch = values.confirm.length > 0 && values.confirm !== values.password;
-  const confirmError = errors.confirm ?? (touchedConfirm && mismatch ? "As senhas não são iguais." : undefined);
-
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    void singleFlight(async () => {
-      setFormError(null);
-      setStatus("idle");
-
-      const parsed = registerSchema.safeParse(values);
-      if (!parsed.success) {
-        const fieldErrors = fieldErrorsFromZod<FieldName>(parsed.error);
-        setErrors(fieldErrors);
-        setTouchedConfirm(true);
-        focusFirstError(
-          [
-            ["name", "cadastro-nome"],
-            ["email", "cadastro-email"],
-            ["password", "cadastro-senha"],
-            ["confirm", "cadastro-confirmar"],
-            ["terms", "cadastro-termos"],
-          ],
-          fieldErrors
-        );
-        return;
-      }
-
-      setErrors({});
-      setStatus("loading");
-      try {
-        const result = await register({
-          name: parsed.data.name,
-          email: parsed.data.email,
-          password: parsed.data.password,
-          acceptedTerms: true,
-        });
-        if (result.status === "authenticated") {
-          setStatus("success");
-        } else {
-          setStatus("idle");
-          setPhase("verify");
-          cooldown.start(RESEND_COOLDOWN_SECONDS);
-        }
-      } catch (error) {
-        setStatus("idle");
-        if (error instanceof AuthError && error.code === "EMAIL_ALREADY_REGISTERED") {
-          setErrors({ email: describeAuthError(error) });
-          document.getElementById("cadastro-email")?.focus();
-        } else if (error instanceof AuthError && error.code === "WEAK_PASSWORD") {
-          setErrors({ password: describeAuthError(error) });
-          document.getElementById("cadastro-senha")?.focus();
-        } else {
-          setFormError(describeAuthError(error));
-        }
-      }
-    });
-  }
-
-  function handleGoogle() {
-    void singleFlight(async () => {
-      setFormError(null);
-      setStatus("loading");
-      try {
-        const result = await startGoogleLogin(redirectTo);
-        if (result === "authenticated") setStatus("success");
-      } catch (error) {
-        setStatus("idle");
-        setFormError(describeAuthError(error));
-      }
-    });
+    setVerificationEmail(parsed.data.email);
   }
 
   async function handleResend() {
-    if (resending || cooldown.remaining > 0) return;
+    if (!verificationEmail) return;
     setResending(true);
-    setResendNotice(null);
-    setResendError(null);
-    try {
-      await resendVerification(values.email.trim());
-      setResendNotice("Enviamos o e-mail novamente.");
-      cooldown.start(RESEND_COOLDOWN_SECONDS);
-    } catch (error) {
-      if (error instanceof AuthError && error.code === "RATE_LIMITED") {
-        cooldown.start(error.retryAfter ?? RESEND_COOLDOWN_SECONDS);
-      }
-      setResendError(describeAuthError(error));
-    } finally {
-      setResending(false);
+    setResendStatus(null);
+    setFormError(null);
+    const result = await resendVerification(verificationEmail);
+    setResending(false);
+
+    if (!result.ok) {
+      setFormError(result.message);
+      return;
     }
+    setResendStatus("Novo link de confirmação solicitado. Confira sua caixa de entrada e spam.");
   }
 
-  if (phase === "verify") {
+  const loginHref =
+    redirectTo !== "/"
+      ? `${AUTH_ROUTES.entrar}?callbackUrl=${encodeURIComponent(redirectTo)}`
+      : AUTH_ROUTES.entrar;
+
+  if (verificationEmail) {
     return (
-      <>
-        <StatePanel title="Verifique seu e-mail">
-          <p>
-            Enviamos um link de confirmação para <strong>{values.email.trim()}</strong>. Abra o
-            e-mail e clique no link para ativar sua conta.
-          </p>
-          <p className="muted">Não encontrou? Confira também a caixa de spam.</p>
-          <LiveStatus>{resendNotice && <Alert variant="success">{resendNotice}</Alert>}</LiveStatus>
-          {resendError && <Alert variant="error">{resendError}</Alert>}
+      <section className="state-panel" aria-live="polite">
+        <h2 ref={headingRef} tabIndex={-1}>
+          Confirme seu e-mail
+        </h2>
+        <p>
+          Enviamos um link de confirmação para <strong>{verificationEmail}</strong>.
+          Abra sua caixa de entrada para ativar sua conta.
+        </p>
+
+        {formError ? <AuthAlert variant="error">{formError}</AuthAlert> : null}
+        {resendStatus ? <AuthAlert variant="success">{resendStatus}</AuthAlert> : null}
+
+        <div className="stack">
           <button
             type="button"
             className="btn-outline"
             onClick={handleResend}
-            disabled={resending || cooldown.remaining > 0}
+            disabled={resending}
           >
-            {resending
-              ? "Reenviando…"
-              : cooldown.remaining > 0
-                ? `Reenviar e-mail em ${cooldown.remaining}s`
-                : "Reenviar e-mail"}
+            {resending ? "Reenviando..." : "Reenviar e-mail"}
           </button>
-        </StatePanel>
-
-        <p className="switch-line">
-          <Link href={withCallback(AUTH_ROUTES.entrar, redirectTo)} className="inline-link">
-            Voltar para o login
+          <Link href={loginHref} className="explore-link">
+            Voltar para entrar
           </Link>
-        </p>
-      </>
+        </div>
+      </section>
     );
   }
 
   return (
-    <>
-      <form onSubmit={handleSubmit} noValidate aria-busy={loading}>
-        {formError && <Alert variant="error">{formError}</Alert>}
-        <LiveStatus>
-          {status === "success" && <Alert variant="success">Conta criada! Você já está dentro.</Alert>}
-        </LiveStatus>
+    <form onSubmit={handleSubmit} noValidate>
+      <DemoBanner />
 
-        <TextField
-          id="cadastro-nome"
-          label="Nome completo"
-          name="name"
-          type="text"
-          autoComplete="name"
-          placeholder="Como você se chama"
-          required
-          value={values.name}
-          onChange={(e) => update("name", e.target.value)}
-          error={errors.name}
+      {formError ? <AuthAlert variant="error">{formError}</AuthAlert> : null}
+
+      <TextField
+        id="register-name"
+        name="name"
+        label="Nome ou pseudônimo"
+        value={name}
+        onChange={setName}
+        placeholder="Como deseja aparecer"
+        autoComplete="name"
+        disabled={loading}
+        error={fieldErrors.name}
+      />
+
+      <TextField
+        id="register-email"
+        name="email"
+        label="E-mail"
+        type="email"
+        value={email}
+        onChange={setEmail}
+        placeholder="voce@exemplo.com"
+        autoComplete="email"
+        disabled={loading}
+        error={fieldErrors.email}
+      />
+
+      <PasswordField
+        id="register-password"
+        name="password"
+        label="Senha"
+        value={password}
+        onChange={setPassword}
+        placeholder="Crie uma senha forte"
+        autoComplete="new-password"
+        disabled={loading}
+        error={fieldErrors.password}
+      >
+        <PasswordRequirements password={password} />
+      </PasswordField>
+
+      <PasswordField
+        id="register-confirm"
+        name="confirmPassword"
+        label="Confirmar senha"
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        placeholder="Repita sua senha"
+        autoComplete="new-password"
+        disabled={loading}
+        error={fieldErrors.confirmPassword}
+      />
+
+      <div className="check-row">
+        <input
+          id="register-terms"
+          type="checkbox"
+          checked={acceptedTerms}
+          onChange={(event) => setAcceptedTerms(event.target.checked)}
           disabled={loading}
+          aria-invalid={fieldErrors.acceptedTerms ? "true" : undefined}
+          aria-describedby={fieldErrors.acceptedTerms ? "register-terms-error" : undefined}
         />
+        <label htmlFor="register-terms">
+          Concordo com os{" "}
+          {LEGAL_LINKS.termsUrl ? (
+            <Link href={LEGAL_LINKS.termsUrl} className="inline-link">
+              Termos de Uso
+            </Link>
+          ) : (
+            <span className="legal-text">Termos de Uso</span>
+          )}{" "}
+          e a{" "}
+          {LEGAL_LINKS.privacyUrl ? (
+            <Link href={LEGAL_LINKS.privacyUrl} className="inline-link">
+              Política de Privacidade (LGPD)
+            </Link>
+          ) : (
+            <span className="legal-text">Política de Privacidade (LGPD)</span>
+          )}
+          .
+        </label>
+      </div>
 
-        <TextField
-          id="cadastro-email"
-          label="E-mail"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder="voce@exemplo.com"
-          required
-          value={values.email}
-          onChange={(e) => update("email", e.target.value)}
-          error={errors.email}
-          disabled={loading}
-        />
+      {fieldErrors.acceptedTerms ? (
+        <p id="register-terms-error" className="field-error" role="alert">
+          <span>{fieldErrors.acceptedTerms}</span>
+        </p>
+      ) : null}
 
-        <PasswordField
-          id="cadastro-senha"
-          label="Senha"
-          name="password"
-          autoComplete="new-password"
-          placeholder="Crie uma senha"
-          required
-          value={values.password}
-          onChange={(e) => update("password", e.target.value)}
-          error={errors.password}
-          hint={<PasswordRequirements value={values.password} />}
-          disabled={loading}
-        />
+      <MercuryButton loading={loading} loadingLabel="Criando conta...">
+        Criar conta
+      </MercuryButton>
 
-        <PasswordField
-          id="cadastro-confirmar"
-          label="Confirmar senha"
-          name="confirm"
-          autoComplete="new-password"
-          placeholder="Repita a senha"
-          required
-          value={values.confirm}
-          onChange={(e) => update("confirm", e.target.value)}
-          onBlur={() => setTouchedConfirm(true)}
-          error={confirmError}
-          disabled={loading}
-        />
-
-        <div className="check-row">
-          <input
-            id="cadastro-termos"
-            type="checkbox"
-            checked={values.terms}
-            onChange={(e) => update("terms", e.target.checked)}
-            aria-invalid={errors.terms ? true : undefined}
-            aria-describedby={errors.terms ? "cadastro-termos-erro" : undefined}
-            required
-            disabled={loading}
-          />
-          <label htmlFor="cadastro-termos">
-            Li e concordo com os <LegalLink href={LEGAL_ROUTES.termos}>Termos de Uso</LegalLink> e com
-            a <LegalLink href={LEGAL_ROUTES.privacidade}>Política de Privacidade</LegalLink>.
-          </label>
-        </div>
-        <FieldError id="cadastro-termos-erro" message={errors.terms} />
-
-        <SubmitButton loading={loading} loadingLabel="Criando conta…">
-          Criar conta
-        </SubmitButton>
-
-        {AUTH_GOOGLE && (
-          <>
-            <Divider />
-            <GoogleButton onClick={handleGoogle} disabled={loading} />
-          </>
-        )}
-      </form>
+      <GoogleDividerAndButton
+        href={getGoogleAuthUrl(redirectTo)}
+        disabled={loading}
+      />
 
       <p className="switch-line">
-        Já tem uma conta?{" "}
-        <Link href={withCallback(AUTH_ROUTES.entrar, redirectTo)} className="inline-link">
+        <span>Já tem conta?</span>
+        <Link href={loginHref} className="inline-link">
           Entrar
         </Link>
       </p>
-    </>
+    </form>
   );
 }
