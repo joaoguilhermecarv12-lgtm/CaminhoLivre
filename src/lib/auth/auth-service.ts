@@ -70,8 +70,17 @@ export function isGoogleAuthEnabled(): boolean {
 }
 
 function getApiBaseUrl(): string {
-  const base = process.env.NEXT_PUBLIC_API_URL ?? "";
-  return base.replace(/\/+$/, "");
+  const raw = (process.env.NEXT_PUBLIC_API_URL ?? "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return "";
+    }
+    return parsed.origin + parsed.pathname.replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
 }
 
 export function getGoogleAuthUrl(redirectTo: string): string {
@@ -112,13 +121,19 @@ async function delay(ms: number): Promise<void> {
   });
 }
 
+const REQUEST_TIMEOUT_MS = 15000;
+
 async function postJson<T>(path: string, body: unknown): Promise<AuthResult<T>> {
   const url = `${getApiBaseUrl()}${path}`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
+      cache: "no-store",
+      signal: controller.signal,
       body: JSON.stringify(body),
     });
 
@@ -152,6 +167,8 @@ async function postJson<T>(path: string, body: unknown): Promise<AuthResult<T>> 
       code: "NETWORK_ERROR",
       message: ERROR_MESSAGES.NETWORK_ERROR,
     };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

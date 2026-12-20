@@ -1154,7 +1154,7 @@ const createMeteorScene = (
     last = now
     composer.render()
 
-    if (!ready) {
+    if (!ready && !disposed) {
       ready = true
       onReady()
     }
@@ -1250,7 +1250,7 @@ const createMeteorScene = (
   resize()
   resizer.observe(root)
   onScreen.observe(root)
-  host.addEventListener('pointermove', handleMove)
+  host.addEventListener('pointermove', handleMove, { passive: true })
   host.addEventListener('pointerleave', handleLeave)
   host.addEventListener('pointerdown', handleDown)
   host.addEventListener('pointerup', handleUp)

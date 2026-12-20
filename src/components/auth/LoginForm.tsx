@@ -33,6 +33,7 @@ export function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     setFormError(null);
     setResendMessage(null);
     setUnverifiedEmail(null);
@@ -61,7 +62,7 @@ export function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
   }
 
   async function handleResend() {
-    if (!unverifiedEmail) return;
+    if (!unverifiedEmail || resending) return;
     setResending(true);
     setResendMessage(null);
     setFormError(null);

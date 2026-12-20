@@ -47,6 +47,7 @@ export function RegisterForm({ redirectTo = "/" }: { redirectTo?: string }) {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     setFormError(null);
 
     const parsed = registerSchema.safeParse({
@@ -87,7 +88,7 @@ export function RegisterForm({ redirectTo = "/" }: { redirectTo?: string }) {
   }
 
   async function handleResend() {
-    if (!verificationEmail) return;
+    if (!verificationEmail || resending) return;
     setResending(true);
     setResendStatus(null);
     setFormError(null);
