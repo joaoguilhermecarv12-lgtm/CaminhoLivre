@@ -34,6 +34,9 @@ export default function Home() {
           >
             <Link href={AUTH_ROUTES.cadastro}>Criar conta</Link>
           </LiquidMetalButton>
+          <Link href="/sobre" className="btn-outline">
+            Conheça o Caminho Livre
+          </Link>
         </div>
       </AuthShell>
     </AuthBackdrop>
