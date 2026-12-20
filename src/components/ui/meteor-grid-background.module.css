@@ -1,0 +1,40 @@
+
+.still {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 70% 12%, #252a2e, #030303 70%);
+}
+.light {
+  background: radial-gradient(ellipse at 70% 12%, #e2e7eb, #fff 72%);
+  --grid-line: rgba(55, 68, 78, .22);
+  --pulse: rgba(55, 68, 78, .36);
+}
+.grid {
+  position: absolute;
+  inset: 25% -50% -65%;
+  transform: perspective(350px) rotateX(48deg);
+  transform-origin: center top;
+  background-image: linear-gradient(var(--grid-line, rgba(190,200,210,.2)) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line, rgba(190,200,210,.2)) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: linear-gradient(transparent, #000 22%, #000 75%, transparent);
+}
+.moving .grid { animation: drift 5s linear infinite; }
+.pulse {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--pulse, rgba(220,230,240,.4));
+  border-radius: 50%;
+  animation: pulse 1.2s ease-out forwards;
+}
+@keyframes drift { to { background-position: 0 38px; } }
+@keyframes pulse {
+  from { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(18); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moving .grid, .pulse { animation: none; }
+}

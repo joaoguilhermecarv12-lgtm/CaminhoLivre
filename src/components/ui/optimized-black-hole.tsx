@@ -11,7 +11,7 @@ type RendererModule = {
 export function Example() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isReady, setIsReady] = useState(false);
-  const { low } = useAppearance();
+  const { low, light } = useAppearance();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -33,6 +33,7 @@ export function Example() {
   }, [low]);
 
   return <div aria-hidden="true" className="black-hole-art" style={{
+    filter: light ? "invert(1)" : undefined,
     backgroundImage: `url("/images/${low ? "black-hole-low" : "black-hole"}.png"), radial-gradient(ellipse at 85% 45%, #030303 0 17%, #999 18%, #161616 24%, #030303 55%)`,
   }}>
     <canvas ref={canvasRef} className={isReady ? "is-ready" : ""} />

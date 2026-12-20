@@ -157,7 +157,7 @@ const PULSE_LIFE = 1.6
 
 // Pressing one of these is meant for the UI, not for the empty background
 const NO_PULSE =
-  'a, button, input, select, textarea, label, form, header, section, .auth-container, [role="alert"], [role="status"], [role="button"], [role="note"], [data-ui]'
+  'a, button, input, select, textarea, label, form, header, .auth-container, [role="alert"], [role="status"], [role="button"], [role="note"], [data-ui]'
 
 // The moment the field is frozen at for a visitor who asks for reduced motion
 const STILL_AT = 3
