@@ -12,6 +12,7 @@ import {
   PasswordField,
   PasswordRequirements,
 } from "@/components/auth/fields";
+import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
 
 export function ResetPasswordForm() {
   const headingRef = React.useRef<HTMLHeadingElement>(null);
@@ -101,10 +102,13 @@ export function ResetPasswordForm() {
         <p>Sua nova senha foi salva. Você já pode entrar na sua conta.</p>
 
         <div className="submit-wrap" data-loading="false">
-          <span className="mercury-drop" aria-hidden="true" />
-          <Link href={AUTH_ROUTES.entrar} className="btn-base">
-            Entrar agora
-          </Link>
+          <LiquidMetalButton
+            fullWidth
+            asChild
+            className="text-[13px] font-bold uppercase tracking-[1.6px]"
+          >
+            <Link href={AUTH_ROUTES.entrar}>Entrar agora</Link>
+          </LiquidMetalButton>
         </div>
       </section>
     );
@@ -121,10 +125,13 @@ export function ResetPasswordForm() {
         </AuthAlert>
 
         <div className="submit-wrap" data-loading="false">
-          <span className="mercury-drop" aria-hidden="true" />
-          <Link href={AUTH_ROUTES.esqueciSenha} className="btn-base">
-            Pedir novo link
-          </Link>
+          <LiquidMetalButton
+            fullWidth
+            asChild
+            className="text-[13px] font-bold uppercase tracking-[1.6px]"
+          >
+            <Link href={AUTH_ROUTES.esqueciSenha}>Pedir novo link</Link>
+          </LiquidMetalButton>
         </div>
 
         <p className="switch-line">

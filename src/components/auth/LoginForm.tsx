@@ -19,6 +19,7 @@ import {
   PasswordField,
   TextField,
 } from "@/components/auth/fields";
+import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
 
 export function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
   const router = useRouter();
@@ -92,14 +93,16 @@ export function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
 
       {unverifiedEmail ? (
         <div className="mb-4">
-          <button
+          <LiquidMetalButton
             type="button"
-            className="btn-outline"
+            variant="secondary"
+            fullWidth
             onClick={handleResend}
             disabled={resending}
+            className="text-sm font-semibold"
           >
             {resending ? "Reenviando..." : "Reenviar e-mail de confirmação"}
-          </button>
+          </LiquidMetalButton>
         </div>
       ) : null}
 
@@ -144,10 +147,17 @@ export function LoginForm({ redirectTo = "/" }: { redirectTo?: string }) {
       />
 
       <div className="stack" style={{ marginTop: 12 }}>
-        <Link href={AUTH_ROUTES.home} className="explore-link">
-          <MapIcon size={16} aria-hidden="true" />
-          <span>Explorar o mapa sem entrar</span>
-        </Link>
+        <LiquidMetalButton
+          variant="secondary"
+          fullWidth
+          asChild
+          className="text-[13px] font-semibold"
+        >
+          <Link href={AUTH_ROUTES.home}>
+            <MapIcon size={16} aria-hidden="true" />
+            <span>Explorar o mapa sem entrar</span>
+          </Link>
+        </LiquidMetalButton>
       </div>
 
       <p className="switch-line">

@@ -11,6 +11,7 @@ import {
   MercuryButton,
   TextField,
 } from "@/components/auth/fields";
+import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
 
 export function ForgotPasswordForm() {
   const headingRef = React.useRef<HTMLHeadingElement>(null);
@@ -73,10 +74,13 @@ export function ForgotPasswordForm() {
         </p>
 
         <div className="submit-wrap" data-loading="false">
-          <span className="mercury-drop" aria-hidden="true" />
-          <Link href={AUTH_ROUTES.entrar} className="btn-base">
-            Voltar para entrar
-          </Link>
+          <LiquidMetalButton
+            fullWidth
+            asChild
+            className="text-[13px] font-bold uppercase tracking-[1.6px]"
+          >
+            <Link href={AUTH_ROUTES.entrar}>Voltar para entrar</Link>
+          </LiquidMetalButton>
         </div>
 
         <p className="switch-line">

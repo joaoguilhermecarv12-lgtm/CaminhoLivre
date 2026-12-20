@@ -20,6 +20,7 @@ import {
   PasswordRequirements,
   TextField,
 } from "@/components/auth/fields";
+import { LiquidMetalButton } from "@/components/ui/liquid-metal-button";
 
 export function RegisterForm({ redirectTo = "/" }: { redirectTo?: string }) {
   const router = useRouter();
@@ -122,17 +123,24 @@ export function RegisterForm({ redirectTo = "/" }: { redirectTo?: string }) {
         {resendStatus ? <AuthAlert variant="success">{resendStatus}</AuthAlert> : null}
 
         <div className="stack">
-          <button
+          <LiquidMetalButton
             type="button"
-            className="btn-outline"
+            variant="secondary"
+            fullWidth
             onClick={handleResend}
             disabled={resending}
+            className="text-sm font-semibold"
           >
             {resending ? "Reenviando..." : "Reenviar e-mail"}
-          </button>
-          <Link href={loginHref} className="explore-link">
-            Voltar para entrar
-          </Link>
+          </LiquidMetalButton>
+          <LiquidMetalButton
+            variant="secondary"
+            fullWidth
+            asChild
+            className="text-[13px] font-semibold"
+          >
+            <Link href={loginHref}>Voltar para entrar</Link>
+          </LiquidMetalButton>
         </div>
       </section>
     );
