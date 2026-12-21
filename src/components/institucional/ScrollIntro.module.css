@@ -85,3 +85,25 @@
 }
 :global([data-theme="light"]) .prefix,
 :global([data-theme="light"]) .words span { text-shadow: none; }
+
+@media (max-width: 767px), (max-width: 950px) and (max-height: 500px) {
+  .intro { touch-action: pan-y pinch-zoom; }
+  .hero {
+    padding-top: max(96px, calc(72px + env(safe-area-inset-top, 0px)));
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+  .hero :global(.scroll-intro-title),
+  .hero :global(.scroll-intro-lead) { max-width: 100%; overflow-wrap: anywhere; }
+  .stage, .footer {
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+  .words, .words li, .words span { max-width: 100%; }
+  .words span { overflow-wrap: anywhere; }
+}
+@media (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
+  .hero { min-height: 0; padding-bottom: 24px; }
+  .stage { flex-direction: row; gap: 16px; padding-top: 8svh; padding-bottom: 8svh; }
+  .prefix { top: max(calc(50svh - .6em), calc(68px + env(safe-area-inset-top, 0px))); }
+}

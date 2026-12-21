@@ -34,7 +34,7 @@ export function ScrollIntro() {
               trigger: word.closest("li"),
               start: "top 78%",
               end: "bottom 22%",
-              scrub: 0.35,
+              scrub: window.matchMedia("(pointer: coarse)").matches ? true : 0.35,
             },
           });
         });

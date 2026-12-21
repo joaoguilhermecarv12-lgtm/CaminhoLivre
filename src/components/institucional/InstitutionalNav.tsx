@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import styles from "./InstitutionalNav.module.css";
 import Link from "next/link";
 import { ArrowLeft, Menu, X } from "lucide-react";
 import { AppearanceControls } from "@/components/AppearanceControls";
@@ -10,8 +11,8 @@ export function InstitutionalNav() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/12 bg-[#030303]/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 md:px-10">
+    <header className={`fixed inset-x-0 top-0 z-50 border-b border-white/12 bg-[#030303]/85 backdrop-blur-md ${styles.header}`}>
+      <div className={`mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 md:px-10 ${styles.bar}`}>
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
@@ -50,7 +51,7 @@ export function InstitutionalNav() {
 
         <nav
           aria-label="Navegação rápida entre capítulos"
-          className="hidden lg:flex items-center gap-1"
+          className={`hidden lg:flex items-center gap-1 ${styles.quickNav}`}
         >
           {CHAPTER_NAV_ITEMS.slice(0, 5).map((item) => (
             <a
@@ -90,7 +91,7 @@ export function InstitutionalNav() {
         <nav
           id="institucional-menu-capitulos"
           aria-label="Índice completo dos capítulos"
-          className="border-t border-white/12 bg-[#060606]/95 px-5 py-5 md:px-10"
+          className={`border-t border-white/12 bg-[#060606]/95 px-5 py-5 md:px-10 ${styles.menu}`}
         >
           <div className="mx-auto max-w-[1440px]">
             <div className="mb-4 flex items-center justify-between gap-4 sm:hidden">

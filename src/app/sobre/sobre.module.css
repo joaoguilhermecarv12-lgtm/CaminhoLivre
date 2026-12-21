@@ -61,3 +61,32 @@
     background: linear-gradient(90deg, rgba(255,255,255,.96), rgba(255,255,255,.76) 65%, rgba(255,255,255,.4));
   }
 }
+
+@media (max-width: 767px), (max-width: 950px) and (max-height: 500px) {
+  .page {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  .page :global(main) { min-width: 0; }
+  .page .credits {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
+    min-height: 0;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  }
+  .page .credits::before { background: none; }
+  .page .art {
+    position: relative;
+    inset: auto;
+    order: 1;
+    width: 100%;
+    height: clamp(180px, 55vw, 300px);
+    flex: none;
+    mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 80%, transparent);
+  }
+  .creditContent { min-width: 0; }
+  .creditDetails, .profileUrl { overflow-wrap: anywhere; }
+  :global([data-theme="light"]) .page .credits::before { background: none; }
+}

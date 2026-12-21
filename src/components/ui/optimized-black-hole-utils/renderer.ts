@@ -6,7 +6,7 @@ export function createRenderer({ canvas, low = false }: RendererOptions) {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const host = canvas.closest("footer") ?? canvas.parentElement;
   let disposed = false, visible = true, frame = 0, last = 0;
-  let width = 0, height = 0, scale = 1;
+  let width = 0, height = 0, scale = 1, frameInterval = 33;
   let pointer: { x: number; y: number } | null = null;
   let pulse: { x: number; y: number; time: number } | null = null;
   const stars = Array.from({ length: 90 }, (_, i) => ({
@@ -111,7 +111,7 @@ export function createRenderer({ canvas, low = false }: RendererOptions) {
   const loop = (now: number) => {
     frame = 0;
     if (disposed || !visible || document.hidden || low || motion.matches) return;
-    if (now - last >= 33) { draw(now); last = now; }
+    if (now - last >= frameInterval) { draw(now); last = now; }
     frame = requestAnimationFrame(loop);
   };
   const wake = () => {
@@ -123,8 +123,11 @@ export function createRenderer({ canvas, low = false }: RendererOptions) {
   };
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
-    width = Math.max(1, Math.round(rect.width * Math.min(devicePixelRatio || 1, low ? 0.75 : 1.5)));
-    height = Math.max(1, Math.round(rect.height * Math.min(devicePixelRatio || 1, low ? 0.75 : 1.5)));
+    const mobile = window.innerWidth <= 600 || window.matchMedia("(pointer: coarse)").matches;
+    const ratio = Math.min(window.devicePixelRatio || 1, low ? (mobile ? 0.65 : 0.75) : (mobile ? 1.25 : 1.5));
+    frameInterval = mobile ? 42 : 33;
+    width = Math.max(1, Math.round(rect.width * ratio));
+    height = Math.max(1, Math.round(rect.height * ratio));
     canvas.width = width; canvas.height = height;
     scale = Math.max(width / (image.naturalWidth || 1440), height / (image.naturalHeight || 760));
     wake();

@@ -614,7 +614,7 @@ const createMeteorScene = (
   }
 
   const initial = getSettings()
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : MAX_PIXEL_RATIO)
 
   renderer.setPixelRatio(pixelRatio)
   renderer.toneMapping = ACESFilmicToneMapping
@@ -1252,8 +1252,8 @@ const createMeteorScene = (
   onScreen.observe(root)
   host.addEventListener('pointermove', handleMove, { passive: true })
   host.addEventListener('pointerleave', handleLeave)
-  host.addEventListener('pointerdown', handleDown)
-  host.addEventListener('pointerup', handleUp)
+  host.addEventListener('pointerdown', handleDown, { passive: true })
+  host.addEventListener('pointerup', handleUp, { passive: true })
   host.addEventListener('pointercancel', handleCancel)
   document.addEventListener('visibilitychange', handleVisibility)
 

@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Sun, Moon, Gauge, Sparkles } from "lucide-react";
+import styles from "./AppearanceControls.module.css";
 
 type Preferences = { light: boolean; low: boolean };
 const AppearanceContext = createContext({
@@ -34,7 +35,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 
 export function AppearanceControls() {
   const { light, low, toggleLight, toggleLow } = useAppearance();
-  return <div className="appearance-controls" aria-label="Preferências visuais">
+  return <div className={`appearance-controls ${styles.controls}`} aria-label="Preferências visuais">
     <button type="button" onClick={toggleLight} aria-pressed={light}
       aria-label="Tema branco" title={light ? "Tema original" : "Tema branco"}>
       {light ? <Moon size={16} /> : <Sun size={16} />}
@@ -48,5 +49,5 @@ export function AppearanceControls() {
 
 export function GlobalAppearanceControls() {
   const path = usePathname();
-  return path === "/sobre" ? null : <div className="global-appearance"><AppearanceControls /></div>;
+  return path === "/sobre" ? null : <div className={`global-appearance ${styles.global}`}><AppearanceControls /></div>;
 }
