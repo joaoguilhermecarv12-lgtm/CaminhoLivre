@@ -14,6 +14,32 @@ export function createRenderer({ canvas, low = false }: RendererOptions) {
     y: ((i * 73.719 + 21) % 997) / 997,
   }));
 
+  // A reusable, seamless disk texture rotates in the disk's own plane.
+  let texture: HTMLCanvasElement | null = null;
+  const diskTexture = () => {
+    if (texture) return texture;
+    const surface = document.createElement("canvas");
+    const size = 384;
+    surface.width = size; surface.height = size;
+    const paint = surface.getContext("2d");
+    if (!paint) return null;
+    const pixels = paint.createImageData(size, size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const dx = (x - size / 2) / (size / 2), dy = (y - size / 2) / (size / 2);
+      const r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+      if (r < 0.26 || r > 1) continue;
+      const edge = Math.min(1, (r - 0.26) * 24, (1 - r) * 7);
+      const strands = (1 + Math.sin(r * 180 + 3 * Math.sin(a * 3) + Math.sin(a * 9))) / 2;
+      const patches = (1 + Math.sin(a * 5 + r * 27) * Math.cos(a * 3 - r * 19)) / 2;
+      const i = (y * size + x) * 4;
+      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = 255;
+      pixels.data[i + 3] = Math.round(65 * edge * strands * patches);
+    }
+    paint.putImageData(pixels, 0, 0);
+    texture = surface;
+    return surface;
+  };
+
   const draw = (now: number) => {
     if (!context || disposed || !image.naturalWidth || !width || !height) return;
     const iw = image.naturalWidth * scale, ih = image.naturalHeight * scale;
@@ -21,22 +47,48 @@ export function createRenderer({ canvas, low = false }: RendererOptions) {
     if (low || motion.matches) return;
     const t = now / 1000;
     const cx = width - iw + iw * 0.892, cy = (height - ih) / 2 + ih * 0.43;
-    // Orbiting points trace the tilted accretion disk.
-    for (let i = 0; i < 150; i++) {
-      const radius = ih * (0.29 + (i % 19) / 19 * 0.55);
-      const angle = i * 2.39996 + t * (0.16 + 0.10 / (0.3 + radius / ih));
-      const dx = Math.cos(angle) * radius;
-      const x = cx + dx, y = cy + Math.sin(angle) * radius * 0.205 - dx * 0.20;
-      if (Math.hypot(x - cx, y - cy) < ih * 0.265 &&
-        (y - cy + (x - cx) * 0.20) < ih * 0.055) continue;
-      const previousAngle = angle - 0.045;
-      const previousDx = Math.cos(previousAngle) * radius;
-      context.strokeStyle = `rgba(255,255,255,${0.12 + 0.10 * Math.sin(t * 1.5 + i)})`;
-      context.lineWidth = Math.max(0.6, ih / 950);
+    const disk = diskTexture();
+    if (disk) {
+      const radius = ih * 1.08;
+      const paintDisk = () => {
+        context.save();
+        context.translate(cx, cy);
+        context.rotate(-0.20);
+        context.scale(1, 0.205);
+        context.rotate(t * 0.28);
+        context.drawImage(disk, -radius, -radius, radius * 2, radius * 2);
+        context.restore();
+      };
+      // Keep the back of the disk behind the event horizon.
+      context.save();
       context.beginPath();
-      context.moveTo(cx + previousDx, cy + Math.sin(previousAngle) * radius * 0.205 - previousDx * 0.20);
-      context.lineTo(x, y);
-      context.stroke();
+      context.rect(0, 0, width, height);
+      context.arc(cx, cy, ih * 0.265, 0, Math.PI * 2);
+      context.clip("evenodd");
+      paintDisk();
+      context.restore();
+      // The near side crosses in front of the horizon.
+      context.save();
+      context.beginPath();
+      context.arc(cx, cy, ih * 0.265, 0, Math.PI * 2);
+      context.clip();
+      context.beginPath();
+      const cut = cy + ih * 0.055;
+      context.moveTo(0, cut + cx * 0.20);
+      context.lineTo(width, cut - (width - cx) * 0.20);
+      context.lineTo(width, height);
+      context.lineTo(0, height);
+      context.closePath();
+      context.clip();
+      paintDisk();
+      context.restore();
+    }
+    if (pointer) {
+      const glow = context.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 65);
+      glow.addColorStop(0, "rgba(255,255,255,.12)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      context.fillStyle = glow;
+      context.fillRect(pointer.x - 65, pointer.y - 65, 130, 130);
     }
     for (const star of stars) {
       const x = star.x * width, y = star.y * height;
@@ -89,6 +141,7 @@ export function createRenderer({ canvas, low = false }: RendererOptions) {
     if (pointer && !low && !motion.matches) pulse = { ...pointer, time: performance.now() };
   };
   const leave = () => { pointer = null; };
+  const release = (event: PointerEvent) => { if (event.pointerType !== "mouse") leave(); };
   let finish: (value: boolean) => void = () => {};
   const ready = new Promise<boolean>((resolve) => {
     finish = resolve;
@@ -102,6 +155,8 @@ export function createRenderer({ canvas, low = false }: RendererOptions) {
   host?.addEventListener("pointermove", locate, { passive: true });
   host?.addEventListener("pointerdown", press, { passive: true });
   host?.addEventListener("pointerleave", leave);
+  host?.addEventListener("pointerup", release);
+  host?.addEventListener("pointercancel", leave);
   document.addEventListener("visibilitychange", wake);
   motion.addEventListener("change", wake);
   image.src = low ? "/images/black-hole-low.png" : "/images/black-hole.png";
@@ -114,6 +169,8 @@ export function createRenderer({ canvas, low = false }: RendererOptions) {
       host?.removeEventListener("pointermove", locate);
       host?.removeEventListener("pointerdown", press);
       host?.removeEventListener("pointerleave", leave);
+      host?.removeEventListener("pointerup", release);
+      host?.removeEventListener("pointercancel", leave);
       document.removeEventListener("visibilitychange", wake);
       motion.removeEventListener("change", wake);
       image.onload = null; image.onerror = null; finish(false);
